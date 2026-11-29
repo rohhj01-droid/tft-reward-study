@@ -71,6 +71,10 @@ def quantile(counts, p):
             return value
 
 
+def level_name(level):
+    return '9' if level >= 9 else '8' if level == 8 else '<=7'
+
+
 def mean(counts):
     return sum(v * n for v, n in counts.items()) / sum(counts.values())
 
@@ -87,6 +91,7 @@ class Tally:
     def __init__(self):
         self.level, self.rounds, self.gold, self.seconds = [defaultdict(Counter) for _ in range(4)]
         self.board = defaultdict(Counter)
+        self.level_board = defaultdict(Counter)  # (묶음, 끝 레벨) -> 보드·5코스트·2성 5코스트 수
         self.all_level, self.alive, self.stage, self.stage9, self.place_level = Counter(), Counter(), Counter(), Counter(), defaultdict(list)
         self.families = defaultdict(lambda: defaultdict(list))
         self.seats = 0
@@ -115,6 +120,11 @@ class Tally:
                     if name in group:
                         b[key] += 1
                         b[key + '_two'] += stars >= 2
+            for group in ('all', '1') if p == 1 else ('all',):
+                c = self.level_board[group, level_name(lv)]
+                c['boards'] += 1
+                c['five'] += sum(name in FIVE for name, _ in s['units'])
+                c['five_two'] += sum(name in FIVE and stars >= 2 for name, stars in s['units'])
             f = family(s['traits'])
             self.families[f]['all'].append(p)
             if lv in (8, 9):
@@ -143,6 +153,8 @@ class Tally:
                'ended_in_stage': {str(st): {'share': round(self.stage[st] / self.seats, 4), 'level_9': round(self.stage9[st] / self.stage[st], 4)}
                                   for st in sorted(self.stage)},
                'mean_place_by_level': {str(lv): round(statistics.mean(v), 3) for lv, v in sorted(self.place_level.items()) if lv >= 7}}
+        if self.level_board:  # 끝 레벨마다(audit/fidelity_nine.by_level과 같은 칸)
+            out['by_level'] = {g: {lv: {k: self.level_board[g, lv][k] for k in ('boards', 'five', 'five_two')} for lv in ('<=7', '8', '9')} for g in ('all', '1')}
         if self.families:
             sizes = {'all': self.seats, '8': self.all_level[8], '9': self.all_level[9]}
             out['families'] = {f: {k: {'seats': len(v), 'share': round(len(v) / sizes[k], 4), 'mean_place': round(statistics.mean(v), 3)}
