@@ -699,8 +699,9 @@ W는 비가 1보다 커서 차를 줄이는 쪽이다.
 - 셈 확인: 아래 명령으로 2판(시드 720000~720001)을 돌려 오류가 없고 `--check`가 `hra.evaluate meta`와 값이 같았다.
 
 **무엇을 돌리나:** 13절 팔 없음과 같다. 고친 교과서(TEXTBOOK=era), 상한 60, 선택받은 자 35%, 같은 판(시드 720000~720399) 400판, 일꾼 2개다.
-다른 것은 시뮬레이터(`1eff2c9` → `c962ddd`) 하나다. 봇 코드는 13절 뒤 바뀌지 않았다(그 뒤 바뀐 `analysis/battle.py`는 마지막 대전 붙이기의
-배치만 더했고 봇이 쓰는 구석 배치는 그대로다). 셈은 커밋된 `audit/fidelity_nine.py`다.
+다른 것은 시뮬레이터(`1eff2c9` → `c962ddd`) 하나다. 봇 코드에는 13절 뒤 3단계 체력 규칙 손잡이(`hp3`, `ba89fea`)만 더해졌고 기본이
+꺼져 있어서 팔 없음은 13절과 같게 논다. 그 뒤 바뀐 `analysis/battle.py`는 마지막 대전 붙이기의 배치만 더했고 봇이 쓰는 구석 배치는 그대로다.
+셈은 커밋된 `audit/fidelity_nine.py`다.
 
     TEXTBOOK=era ACTIONS_PER_TURN=60 python -m audit.fidelity_nine none --games 400 --jobs 2 --out results/plan_eval_meta_nine-none_cap60_era_chosen35_fix4.json
 
