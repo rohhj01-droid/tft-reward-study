@@ -1,0 +1,174 @@
+{
+ "kind": "meta_nine",
+ "arm": "none",
+ "games": 400,
+ "actions_per_turn": 60,
+ "textbook": {
+  "spend": "era",
+  "lose_5": false
+ },
+ "chosen_shop_chance": 0.35,
+ "families": [
+  [
+   "other",
+   0.2103125,
+   5.916790490341754
+  ],
+  [
+   "cultist",
+   0.1875,
+   4.253333333333333
+  ],
+  [
+   "warlord",
+   0.1528125,
+   3.4519427402862988
+  ],
+  [
+   "divine",
+   0.1490625,
+   3.758909853249476
+  ],
+  [
+   "dusk",
+   0.120625,
+   4.849740932642487
+  ],
+  [
+   "ninja",
+   0.075625,
+   4.7272727272727275
+  ],
+  [
+   "elderwood",
+   0.0396875,
+   4.062992125984252
+  ],
+  [
+   "sharpshooter",
+   0.026875,
+   5.255813953488372
+  ],
+  [
+   "mystic",
+   0.019375,
+   3.4516129032258065
+  ],
+  [
+   "hunter",
+   0.0096875,
+   3.3225806451612905
+  ],
+  [
+   "duelist",
+   0.0053125,
+   1.588235294117647
+  ],
+  [
+   "brawler",
+   0.0028125,
+   5.888888888888889
+  ],
+  [
+   "fortune",
+   0.0003125,
+   4
+  ]
+ ],
+ "rho_real": -0.8857142857142857,
+ "rho_sim": -0.7142857142857143,
+ "families_compared": [
+  "warlord",
+  "cultist",
+  "divine",
+  "ninja",
+  "dusk",
+  "sharpshooter"
+ ],
+ "switches": 0.564375,
+ "winner_level9": 0.2075,
+ "winner_five_two_star": 0.21141479099678456,
+ "errors": [],
+ "by_place": {
+  "1": {
+   "boards": 400,
+   "level_9": 0.2075,
+   "units_per_board": 7.6275,
+   "five_per_board": 3.0875,
+   "five_two_star_per_board": 0.6575,
+   "five_two_star_share": 0.21295546558704453,
+   "four_two_star_share": 0.7807377049180327,
+   "three_star_per_board": 0.7875
+  },
+  "2": {
+   "boards": 400,
+   "level_9": 0.0975,
+   "units_per_board": 7.7175,
+   "five_per_board": 3.085,
+   "five_two_star_per_board": 0.4475,
+   "five_two_star_share": 0.14505672609400325,
+   "four_two_star_share": 0.7479508196721312,
+   "three_star_per_board": 0.45
+  },
+  "3": {
+   "boards": 400,
+   "level_9": 0.035,
+   "units_per_board": 7.465,
+   "five_per_board": 2.44,
+   "five_two_star_per_board": 0.2,
+   "five_two_star_share": 0.08196721311475409,
+   "four_two_star_share": 0.6350515463917525,
+   "three_star_per_board": 0.3875
+  },
+  "4": {
+   "boards": 400,
+   "level_9": 0.0025,
+   "units_per_board": 7.2925,
+   "five_per_board": 1.97,
+   "five_two_star_per_board": 0.0775,
+   "five_two_star_share": 0.03934010152284264,
+   "four_two_star_share": 0.5234248788368336,
+   "three_star_per_board": 0.28
+  },
+  "5": {
+   "boards": 400,
+   "level_9": 0.0,
+   "units_per_board": 7.01,
+   "five_per_board": 1.3025,
+   "five_two_star_per_board": 0.0275,
+   "five_two_star_share": 0.02111324376199616,
+   "four_two_star_share": 0.3699248120300752,
+   "three_star_per_board": 0.205
+  },
+  "6": {
+   "boards": 400,
+   "level_9": 0.0,
+   "units_per_board": 6.84,
+   "five_per_board": 0.735,
+   "five_two_star_per_board": 0.01,
+   "five_two_star_share": 0.013605442176870748,
+   "four_two_star_share": 0.30404463040446306,
+   "three_star_per_board": 0.1675
+  },
+  "7": {
+   "boards": 400,
+   "level_9": 0.0,
+   "units_per_board": 6.7,
+   "five_per_board": 0.51,
+   "five_two_star_per_board": 0.0075,
+   "five_two_star_share": 0.014705882352941176,
+   "four_two_star_share": 0.19806094182825484,
+   "three_star_per_board": 0.135
+  },
+  "8": {
+   "boards": 400,
+   "level_9": 0.0,
+   "units_per_board": 6.545,
+   "five_per_board": 0.26,
+   "five_two_star_per_board": 0.0,
+   "five_two_star_share": 0.0,
+   "four_two_star_share": 0.13566433566433567,
+   "three_star_per_board": 0.0875
+  }
+ }
+}
