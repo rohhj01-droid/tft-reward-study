@@ -72,6 +72,15 @@ def tally_counts_places_rounds_and_boards_test():
     assert 'MATCHSECRET' not in json.dumps(out) and 'player' not in json.dumps(out)  # 식별 칸은 결과에 남기지 않는다
 
 
+def tally_counts_boards_by_the_stage_they_ended_in_test():
+    """끝난 단계마다 자리·레벨·보드를 센다(audit/fidelity.md 16절 읽기 (가)의 실제 쪽). 10.24 판: 1·2등은 7단계, 3등은 6단계, 나머지는 5단계."""
+    from meta.real_games import tally_csv
+    st = tally_csv(_csv())['groups']['10.24']['by_stage']
+    assert st['7'] == {'seats': 2, 'level_8_up': 2, 'level_9': 1, 'gold': 3, 'boards': 2, 'units': 5, 'three': 0,
+                       'four': 2, 'four_two': 1, 'five': 3, 'five_two': 1}
+    assert st['6']['seats'] == 1 and st['5']['seats'] == 5 and st['5']['units'] == 5 and st['5']['five'] == 0
+
+
 def bot_record_uses_the_last_round_it_started_test():
     """봇 기록: 마지막 칸의 레벨과 라운드로 같은 표를 낸다. 판 기록에만 있는 보드 값은 없다."""
     from meta.real_games import bot_summary

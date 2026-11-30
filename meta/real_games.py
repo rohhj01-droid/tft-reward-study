@@ -30,6 +30,7 @@ SIX = ('warlord', 'cultist', 'divine', 'ninja', 'dusk', 'sharpshooter')  # hra/e
 ALIVE = {'5-1': 26, '5-5': 30, '6-1': 33, '6-5': 37, '7-1': 40}
 FIRST_ROUND = 19  # 4-1. 1등이 이보다 먼저 끝난 판은 다시 하기로 본다
 GROUPS = {'all': None, '10.23-10.25': {'10.23', '10.24', '10.25'}, '10.24': {'10.24'}}
+STAGE_KEYS = ('seats', 'level_8_up', 'level_9', 'gold', 'boards', 'units', 'three', 'four', 'four_two', 'five', 'five_two')  # 끝난 단계별 셈(by_stage)
 UNIT = re.compile(r"'(\w+)': \{'items': \[[^\]]*\], 'stars': (\d)\}")
 TRAIT = re.compile(r"'(\w+)': (\d+)")
 
@@ -92,6 +93,7 @@ class Tally:
         self.level, self.rounds, self.gold, self.seconds = [defaultdict(Counter) for _ in range(4)]
         self.board = defaultdict(Counter)
         self.level_board = defaultdict(Counter)  # (묶음, 끝 레벨) -> 보드·5코스트·2성 5코스트 수
+        self.stage_board = defaultdict(Counter)  # 끝난 단계 -> 자리·레벨·보드 셈(STAGE_KEYS)
         self.all_level, self.alive, self.stage, self.stage9, self.place_level = Counter(), Counter(), Counter(), Counter(), defaultdict(list)
         self.families = defaultdict(lambda: defaultdict(list))
         self.seats = 0
@@ -107,19 +109,20 @@ class Tally:
         stage = min(7, 1 if r <= 4 else (r - 5) // 7 + 2)
         self.stage[stage] += 1
         self.stage9[stage] += lv >= 9
+        self.stage_board[stage].update(seats=1, level_8_up=int(lv >= 8), level_9=int(lv >= 9), gold=s.get('gold') or 0)
         if s.get('gold') is not None:
             self.gold[p][s['gold']] += 1
             self.seconds[p][int(s['seconds'])] += 1
         if s.get('units') is not None:
-            b = self.board[p]
-            b['boards'] += 1
-            b['units'] += len(s['units'])
-            for name, stars in s['units']:
-                b['three'] += stars >= 3
-                for key, group in (('five', FIVE), ('four', FOUR)):
-                    if name in group:
-                        b[key] += 1
-                        b[key + '_two'] += stars >= 2
+            for b in (self.board[p], self.stage_board[stage]):
+                b['boards'] += 1
+                b['units'] += len(s['units'])
+                for name, stars in s['units']:
+                    b['three'] += stars >= 3
+                    for key, group in (('five', FIVE), ('four', FOUR)):
+                        if name in group:
+                            b[key] += 1
+                            b[key + '_two'] += stars >= 2
             for group in ('all', '1') if p == 1 else ('all',):
                 c = self.level_board[group, level_name(lv)]
                 c['boards'] += 1
@@ -152,7 +155,8 @@ class Tally:
                'alive': {name: round(self.alive[name] / games, 3) for name in ALIVE},
                'ended_in_stage': {str(st): {'share': round(self.stage[st] / self.seats, 4), 'level_9': round(self.stage9[st] / self.stage[st], 4)}
                                   for st in sorted(self.stage)},
-               'mean_place_by_level': {str(lv): round(statistics.mean(v), 3) for lv, v in sorted(self.place_level.items()) if lv >= 7}}
+               'mean_place_by_level': {str(lv): round(statistics.mean(v), 3) for lv, v in sorted(self.place_level.items()) if lv >= 7},
+               'by_stage': {str(st): {k: c[k] for k in STAGE_KEYS} for st, c in sorted(self.stage_board.items())}}
         if self.level_board:  # 끝 레벨마다(audit/fidelity_nine.by_level과 같은 칸)
             out['by_level'] = {g: {lv: {k: self.level_board[g, lv][k] for k in ('boards', 'five', 'five_two')} for lv in ('<=7', '8', '9')} for g in ('all', '1')}
         if self.families:

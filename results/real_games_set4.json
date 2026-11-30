@@ -265,6 +265,86 @@
     "8": 4.624,
     "9": 2.419
    },
+   "by_stage": {
+    "2": {
+     "seats": 17,
+     "level_8_up": 0,
+     "level_9": 0,
+     "gold": 542,
+     "boards": 17,
+     "units": 50,
+     "three": 0,
+     "four": 1,
+     "four_two": 0,
+     "five": 0,
+     "five_two": 0
+    },
+    "3": {
+     "seats": 2574,
+     "level_8_up": 3,
+     "level_9": 0,
+     "gold": 117103,
+     "boards": 2574,
+     "units": 11093,
+     "three": 89,
+     "four": 662,
+     "four_two": 11,
+     "five": 1,
+     "five_two": 0
+    },
+    "4": {
+     "seats": 21700,
+     "level_8_up": 3965,
+     "level_9": 3,
+     "gold": 355089,
+     "boards": 21700,
+     "units": 146296,
+     "three": 4587,
+     "four": 36613,
+     "four_two": 9890,
+     "five": 8884,
+     "five_two": 326
+    },
+    "5": {
+     "seats": 230985,
+     "level_8_up": 164072,
+     "level_9": 4359,
+     "gold": 1349163,
+     "boards": 230985,
+     "units": 1762602,
+     "three": 79830,
+     "four": 560413,
+     "four_two": 320538,
+     "five": 272233,
+     "five_two": 37271
+    },
+    "6": {
+     "seats": 409024,
+     "level_8_up": 390051,
+     "level_9": 95463,
+     "gold": 1809549,
+     "boards": 409024,
+     "units": 3334756,
+     "three": 245876,
+     "four": 1024165,
+     "four_two": 827288,
+     "five": 804491,
+     "five_two": 317627
+    },
+    "7": {
+     "seats": 84500,
+     "level_8_up": 83995,
+     "level_9": 45643,
+     "gold": 360167,
+     "boards": 84500,
+     "units": 718032,
+     "three": 81187,
+     "four": 202962,
+     "four_two": 184002,
+     "five": 214126,
+     "five_two": 144178
+    }
+   },
    "by_level": {
     "all": {
      "<=7": {
@@ -782,6 +862,86 @@
     "7": 6.692,
     "8": 4.728,
     "9": 2.456
+   },
+   "by_stage": {
+    "2": {
+     "seats": 7,
+     "level_8_up": 0,
+     "level_9": 0,
+     "gold": 276,
+     "boards": 7,
+     "units": 22,
+     "three": 0,
+     "four": 0,
+     "four_two": 0,
+     "five": 0,
+     "five_two": 0
+    },
+    "3": {
+     "seats": 1926,
+     "level_8_up": 3,
+     "level_9": 0,
+     "gold": 87263,
+     "boards": 1926,
+     "units": 8265,
+     "three": 61,
+     "four": 458,
+     "four_two": 4,
+     "five": 1,
+     "five_two": 0
+    },
+    "4": {
+     "seats": 17113,
+     "level_8_up": 3615,
+     "level_9": 3,
+     "gold": 285604,
+     "boards": 17113,
+     "units": 115914,
+     "three": 3601,
+     "four": 27263,
+     "four_two": 6635,
+     "five": 7828,
+     "five_two": 291
+    },
+    "5": {
+     "seats": 162736,
+     "level_8_up": 122611,
+     "level_9": 3892,
+     "gold": 950741,
+     "boards": 162736,
+     "units": 1248903,
+     "three": 54243,
+     "four": 380013,
+     "four_two": 209207,
+     "five": 218929,
+     "five_two": 30545
+    },
+    "6": {
+     "seats": 277482,
+     "level_8_up": 266856,
+     "level_9": 74550,
+     "gold": 1172880,
+     "boards": 277482,
+     "units": 2271655,
+     "three": 157694,
+     "four": 664671,
+     "four_two": 526784,
+     "five": 615949,
+     "five_two": 249164
+    },
+    "7": {
+     "seats": 56336,
+     "level_8_up": 56071,
+     "level_9": 33355,
+     "gold": 222086,
+     "boards": 56336,
+     "units": 480783,
+     "three": 48793,
+     "four": 128460,
+     "four_two": 114634,
+     "five": 161673,
+     "five_two": 110578
+    }
    },
    "by_level": {
     "all": {
@@ -1301,6 +1461,86 @@
     "8": 4.833,
     "9": 2.497
    },
+   "by_stage": {
+    "2": {
+     "seats": 1,
+     "level_8_up": 0,
+     "level_9": 0,
+     "gold": 28,
+     "boards": 1,
+     "units": 4,
+     "three": 0,
+     "four": 0,
+     "four_two": 0,
+     "five": 0,
+     "five_two": 0
+    },
+    "3": {
+     "seats": 388,
+     "level_8_up": 1,
+     "level_9": 0,
+     "gold": 15508,
+     "boards": 388,
+     "units": 1786,
+     "three": 22,
+     "four": 88,
+     "four_two": 0,
+     "five": 0,
+     "five_two": 0
+    },
+    "4": {
+     "seats": 5132,
+     "level_8_up": 1272,
+     "level_9": 1,
+     "gold": 71834,
+     "boards": 5132,
+     "units": 35498,
+     "three": 925,
+     "four": 8359,
+     "four_two": 1768,
+     "five": 2776,
+     "five_two": 99
+    },
+    "5": {
+     "seats": 49588,
+     "level_8_up": 39831,
+     "level_9": 1356,
+     "gold": 283709,
+     "boards": 49588,
+     "units": 383428,
+     "three": 15254,
+     "four": 112579,
+     "four_two": 58698,
+     "five": 74214,
+     "five_two": 10281
+    },
+    "6": {
+     "seats": 82143,
+     "level_8_up": 79810,
+     "level_9": 24228,
+     "gold": 325137,
+     "boards": 82143,
+     "units": 675293,
+     "three": 44886,
+     "four": 185863,
+     "four_two": 143758,
+     "five": 198661,
+     "five_two": 81231
+    },
+    "7": {
+     "seats": 17084,
+     "level_8_up": 17019,
+     "level_9": 10798,
+     "gold": 62345,
+     "boards": 17084,
+     "units": 146407,
+     "three": 13738,
+     "four": 35841,
+     "four_two": 31464,
+     "five": 53891,
+     "five_two": 37363
+    }
+   },
    "by_level": {
     "all": {
      "<=7": {
@@ -1733,6 +1973,73 @@
    "7": 6.749,
    "8": 3.891,
    "9": 1.463
+  },
+  "by_stage": {
+   "3": {
+    "seats": 1,
+    "level_8_up": 0,
+    "level_9": 0,
+    "gold": 0,
+    "boards": 0,
+    "units": 0,
+    "three": 0,
+    "four": 0,
+    "four_two": 0,
+    "five": 0,
+    "five_two": 0
+   },
+   "4": {
+    "seats": 307,
+    "level_8_up": 3,
+    "level_9": 0,
+    "gold": 0,
+    "boards": 0,
+    "units": 0,
+    "three": 0,
+    "four": 0,
+    "four_two": 0,
+    "five": 0,
+    "five_two": 0
+   },
+   "5": {
+    "seats": 1347,
+    "level_8_up": 898,
+    "level_9": 0,
+    "gold": 0,
+    "boards": 0,
+    "units": 0,
+    "three": 0,
+    "four": 0,
+    "four_two": 0,
+    "five": 0,
+    "five_two": 0
+   },
+   "6": {
+    "seats": 1236,
+    "level_8_up": 1144,
+    "level_9": 60,
+    "gold": 0,
+    "boards": 0,
+    "units": 0,
+    "three": 0,
+    "four": 0,
+    "four_two": 0,
+    "five": 0,
+    "five_two": 0
+   },
+   "7": {
+    "seats": 309,
+    "level_8_up": 302,
+    "level_9": 76,
+    "gold": 0,
+    "boards": 0,
+    "units": 0,
+    "three": 0,
+    "four": 0,
+    "four_two": 0,
+    "five": 0,
+    "five_two": 0
+   }
   }
  },
  "family_order": {

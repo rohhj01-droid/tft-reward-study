@@ -1,0 +1,207 @@
+"""충실도 성적표(audit/fidelity.md) 16절의 읽기 넷. audit/fidelity_process.py가 적은 두 파일과 실제 판 셈(results/real_games_set4.json)을 읽는다.
+
+    python -m audit.fidelity_process_read --final meta/inversion/process_final_rows.json --build meta/inversion/process_build_rows.jsonl.gz \
+        --real results/real_games_set4.json --out results/fidelity_process_read.json
+
+(가) 같은 단계에 끝난 보드끼리 값 0~6을 차례로 봐서 처음 갈라지는 칸. (나) 보드 유닛 수가 왜 적은가.
+(다) 레벨 8 이상에서 5코스트의 길(판정 없음). (라) 아래쪽 자리가 일찍 탈락하는 길(판정 없음).
+"""
+import argparse
+import gzip
+import json
+import random
+import statistics
+from collections import Counter, defaultdict
+
+from audit.fidelity_nine import board_counts
+from meta.play_stats import family
+from meta.real_games import STAGE_KEYS, slot_round
+from Simulator.stats import COST
+
+STAGES = (4, 5, 6, 7)
+# 읽기 (가)의 값: (이름, 셈에서 값 내기, 「갈라졌다」의 크기). 순서가 게임에서 정해지는 순서다
+VALUES = [('level_8_up', lambda c: c['level_8_up'] / c['seats'], 0.10), ('units_per_board', lambda c: c['units'] / c['boards'], 0.5),
+          ('four_two_star_share', lambda c: c['four_two'] / max(1, c['four']), 0.10), ('five_per_board', lambda c: c['five'] / c['boards'], 0.5),
+          ('level_9', lambda c: c['level_9'] / c['seats'], 0.10), ('five_two_star_share', lambda c: c['five_two'] / max(1, c['five']), 0.10)]
+WATCH = [('gold_left', lambda c: c['gold'] / c['seats']), ('three_star_per_board', lambda c: c['three'] / c['boards'])]  # 확인만 하는 값
+GROUPS = ((1, 2), (3, 4), (5, 6), (7, 8))
+STARTS = {'2-1': 3, '3-1': 9, '4-1': 15, '5-1': 21, '6-1': 27}  # 단계의 첫 칸
+
+
+def stage_of(slot):
+    r = slot_round(slot)
+    return min(7, 1 if r <= 4 else (r - 5) // 7 + 2)
+
+
+def seat_counts(s):
+    """끝 보드 기록 한 자리 -> meta/real_games.py의 끝난 단계별 셈과 같은 칸."""
+    b = board_counts([s['record']])
+    return Counter(seats=1, level_8_up=int(s['level'] >= 8), level_9=int(s['level'] >= 9), gold=s['gold'], boards=1,
+                   **{k: b[k] for k in ('units', 'three', 'four', 'four_two', 'five', 'five_two')})
+
+
+def compare(real, per_game, total, rng):
+    """한 묶음(끝난 단계 하나 또는 1등)의 실제 셈과 판마다의 봇 셈 -> 값마다 [실제, 봇, 표준오차, 갈라졌나]. total은 판마다 전체 자리 수(몫의 분모)."""
+    def values(games):
+        c = Counter()
+        for g in games:
+            c.update(per_game[g])
+        if not c['boards']:
+            return None
+        row = {name: f(c) for name, f, _ in VALUES}
+        row.update({name: f(c) for name, f in WATCH}, share=c['seats'] / sum(total[g] for g in games))
+        return row
+    games = list(per_game)
+    mine = values(games)
+    boots = [v for v in (values(rng.choices(games, k=len(games))) for _ in range(1000)) if v]
+    out = {}
+    for name, size in [('share', 0.05)] + [(n, s) for n, _, s in VALUES] + [(n, None) for n, _ in WATCH]:
+        r = real['seats'] / real['all'] if name == 'share' else dict([(n, f) for n, f, _ in VALUES] + WATCH)[name](real)
+        se = statistics.pstdev(b[name] for b in boots)
+        out[name] = {'real': round(r, 4), 'sim': round(mine[name], 4), 'se': round(se, 4),
+                     'apart': None if size is None else bool(abs(r - mine[name]) >= size and abs(r - mine[name]) > 2 * se)}
+    return out
+
+
+def reading_a(finals, real):
+    rng = random.Random(0)
+    total = {g['seed']: len(g['seats']) for g in finals}
+    all_real = real['seats']
+    out, first = {}, None
+    for st in STAGES:
+        per_game = {g['seed']: sum((seat_counts(s) for s in g['seats'] if stage_of(s['last_slot']) == st), Counter()) for g in finals}
+        out[str(st)] = compare({**real['by_stage'][str(st)], 'all': all_real}, per_game, total, rng)
+        for name in ['share'] + [n for n, _, _ in VALUES]:
+            if first is None and out[str(st)][name]['apart']:
+                first = [st, name]
+    # 1등: 실제 쪽은 등수별 표에 몫으로만 있어서, 같은 뜻의 셈으로 되돌려 넣는다
+    p1 = real['by_place']['1']
+    real1 = {'level_8_up': p1['level']['8'] + p1['level']['9'], 'units_per_board': p1['units_per_board'], 'four_two_star_share': p1['four_two_star_share'],
+             'five_per_board': p1['five_per_board'], 'level_9': p1['level']['9'], 'five_two_star_share': p1['five_two_star_share'],
+             'gold_left': p1['gold_left']['mean'], 'three_star_per_board': p1['three_star_per_board']}
+    per_game = {g['seed']: sum((seat_counts(s) for s in g['seats'] if s['place'] == 1), Counter()) for g in finals}
+    games = list(per_game)
+
+    def values(gs):
+        c = Counter()
+        for g in gs:
+            c.update(per_game[g])
+        return {name: f(c) for name, f in [(n, f) for n, f, _ in VALUES] + WATCH}
+    mine = values(games)
+    boots = [values(rng.choices(games, k=len(games))) for _ in range(1000)]
+    winner = {}
+    for name, size in [(n, s) for n, _, s in VALUES] + [(n, None) for n, _ in WATCH]:
+        se = statistics.pstdev(b[name] for b in boots)
+        winner[name] = {'real': round(real1[name], 4), 'sim': round(mine[name], 4), 'se': round(se, 4),
+                        'apart': None if size is None else bool(abs(real1[name] - mine[name]) >= size and abs(real1[name] - mine[name]) > 2 * se)}
+    return {'by_stage': out, 'first_apart': first, 'winner': winner}
+
+
+def reading_b(finals):
+    """모자란 장수(레벨 - 같은 이름을 한 장으로 센 유닛 수) = 겹친 이름 + 빈 칸 + 그 밖(레벨보다 더 올린 장수, 음수)."""
+    rows = defaultdict(Counter)
+    for g in finals:
+        for s in g['seats']:
+            names = [u[0] for u in s['record']['units']]
+            dup, gap = len(names) - len(set(names)), s['level'] - len(names)
+            for key in ('all', '1' if s['place'] == 1 else None, f"level{min(max(s['level'], 7), 9)}"):
+                if key:
+                    rows[key].update(boards=1, short=s['level'] - len(set(names)), dup=dup, empty=max(0, gap), other=min(0, gap),
+                                     boards_with_dup=int(dup > 0), boards_with_empty=int(gap > 0))
+    out = {k: {x: round(c[x] / c['boards'], 4) for x in ('short', 'dup', 'empty', 'other', 'boards_with_dup', 'boards_with_empty')} | {'boards': c['boards']}
+           for k, c in sorted(rows.items())}
+    a = rows['all']
+    part = {k: abs(a[k]) / (abs(a['dup']) + abs(a['empty']) + abs(a['other'])) for k in ('dup', 'empty', 'other')}
+    top = max(part, key=part.get)
+    return {'per_board': out, 'share_of_parts': {k: round(v, 4) for k, v in part.items()}, 'cause': top if part[top] > 0.5 else 'mixed'}
+
+
+def copies(s):
+    """끝 보드와 벤치의 5코스트 이름별 장수(1성 1장, 2성 3장, 3성 9장)."""
+    c = Counter()
+    for name, cost, stars, *_ in s['units'] + s['bench']:
+        if cost == 5:
+            c[name] += 3 ** (stars - 1)
+    return c
+
+
+def reading_c(finals, builds):
+    rows = defaultdict(Counter)
+    for g, b in zip(finals, builds):
+        assert g['seed'] == b['seed']
+        for s, rounds in zip(g['seats'], b['rounds']):
+            late = [r for r in rounds if r['level'] >= 8]
+            if not late:
+                continue
+            five = lambda names: sum(COST.get(n.split('_')[0]) == 5 for n in names)
+            c = copies(s)
+            top = max(c.values(), default=0)
+            row = Counter(seats=1, rounds=len(late), shops=sum(r['shops'] for r in late), rolled_gold=2 * sum(r['rolls'] for r in late),
+                          exp_gold=4 * sum(r['exp_buys'] for r in late), seen=sum(len(r['five_seen']) for r in late),
+                          bought=sum(five(r['bought']) for r in late), sold=sum(five(x[0] for x in r['sold']) for r in late),
+                          held_names=len(c), held_copies=sum(c.values()), **{f'top{min(top, 3)}': 1})
+            for key in ('all', 'ended_stage_6_up' if stage_of(s['last_slot']) >= 6 else None, '1' if s['place'] == 1 else None):
+                if key:
+                    rows[key].update(row)
+    out = {}
+    for k, c in rows.items():
+        n = c['seats']
+        out[k] = {'seats': n, **{x: round(c[x] / n, 3) for x in ('rounds', 'shops', 'rolled_gold', 'exp_gold', 'seen', 'bought', 'sold', 'held_names', 'held_copies')},
+                  'bought_of_seen': round(c['bought'] / max(1, c['seen']), 4), 'sold_of_bought': round(c['sold'] / max(1, c['bought']), 4),
+                  'top_name_copies': {x: round(c[f'top{i}'] / n, 4) for i, x in enumerate(('0', '1', '2', '3_up'))}}
+    return out
+
+
+def reading_d(finals, builds):
+    group = lambda place: next(i for i, g in enumerate(GROUPS) if place in g)
+    curve, fights, fam = defaultdict(Counter), defaultdict(Counter), defaultdict(Counter)
+    for g, b in zip(finals, builds):
+        where = {}
+        for s, rounds in zip(g['seats'], b['rounds']):
+            k = group(s['place'])
+            where[s['pnum']] = k
+            at = {r['slot']: r for r in rounds}
+            for name, slot in STARTS.items():
+                c = curve[k, name]
+                c['seats'] += 1
+                if slot in at:  # 그 칸까지 살아 있다. 탈락한 자리는 체력 0으로 세고 레벨·골드에서는 뺀다
+                    c.update(alive=1, hp=at[slot]['hp'], level=at[slot]['level'], gold=at[slot]['gold'])
+            f = family(s['record']['traits'])[0]
+            fam[f].update(seats=1, place=s['place'], bottom2=int(s['place'] >= 7))
+        for f in b['fights']:
+            for i in ((0,) if f['ghost'] else (0, 1)):
+                fights[where[f['pnum'][i]], stage_of(f['round'])].update(n=1, won=int(f['won'] == i + 1))
+    names = ['-'.join(map(str, g)) for g in GROUPS]
+    curves = {names[k]: {name: {'alive': round(c['alive'] / c['seats'], 4), 'hp_with_dead_as_0': round(c['hp'] / c['seats'], 2),
+                                'level': round(c['level'] / max(1, c['alive']), 3), 'gold': round(c['gold'] / max(1, c['alive']), 2)}
+                         for name in STARTS for c in [curve[k, name]]} for k in range(len(GROUPS))}
+    gap = {names[k]: next((name for name in STARTS if curves[names[0]][name]['hp_with_dead_as_0'] - curves[names[k]][name]['hp_with_dead_as_0'] > 10), None)
+           for k in range(1, len(GROUPS))}
+    wins = {names[k]: {str(st): round(fights[k, st]['won'] / fights[k, st]['n'], 4) for st in range(2, 8) if fights[k, st]['n']} for k in range(len(GROUPS))}
+    total = sum(c['seats'] for c in fam.values())
+    families = {f: {'seats': c['seats'], 'share': round(c['seats'] / total, 4), 'mean_place': round(c['place'] / c['seats'], 3), 'bottom2': round(c['bottom2'] / c['seats'], 4)}
+                for f, c in sorted(fam.items(), key=lambda x: -x[1]['seats'])}
+    return {'curves': curves, 'first_stage_hp_gap_over_10': gap, 'pvp_win_rate_by_stage': wins, 'families': families}
+
+
+if __name__ == '__main__':
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--final', required=True)
+    ap.add_argument('--build', required=True)
+    ap.add_argument('--real', required=True)
+    ap.add_argument('--out', required=True)
+    a = ap.parse_args()
+    head = json.load(open(a.final, encoding='utf-8'))
+    assert not head['errors'] and all(head['against']['same'].values()), '셈 확인을 통과하지 못한 기록이다'
+    finals = head['rows']
+    with gzip.open(a.build, 'rt', encoding='utf-8') as f:
+        builds = [json.loads(line) for line in f]
+    real = json.load(open(a.real, encoding='utf-8'))['groups']['10.24']
+    assert set(STAGE_KEYS) <= set(real['by_stage']['5'])
+    res = {'kind': 'process_read', 'games': len(finals), 'against': head['against'], 'fights_not_matching_hp': len(head['fights_not_matching_hp']),
+           'a': reading_a(finals, real), 'b': reading_b(finals), 'c': reading_c(finals, builds), 'd': reading_d(finals, builds),
+           'real_families_mean_place': {f: v['all']['mean_place'] for f, v in real['families'].items()}}
+    with open(a.out, 'w', encoding='utf-8') as f:
+        json.dump(res, f, ensure_ascii=False, indent=1)
+    print(json.dumps({k: res[k] for k in ('games', 'against', 'fights_not_matching_hp')}, ensure_ascii=False))
+    print('first apart:', res['a']['first_apart'], '| unit shortfall cause:', res['b']['cause'])
