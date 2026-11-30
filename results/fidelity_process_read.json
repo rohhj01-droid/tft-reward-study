@@ -1,5 +1,6 @@
 {
  "kind": "process_read",
+ "arm": null,
  "games": 400,
  "against": {
   "file": "plan_eval_meta_nine-none_cap60_era_chosen35_fix4_levels.json",
@@ -292,6 +293,11 @@
     "se": 0.0454,
     "apart": null
    }
+  },
+  "ended_by_stage_5": {
+   "real": 0.3571,
+   "sim": 0.5238,
+   "se": 0.0056
   }
  },
  "b": {
@@ -657,6 +663,38 @@
     "mean_place": 4.0,
     "bottom2": 0.0
    }
+  }
+ },
+ "items": {
+  "3": {
+   "boards": 2,
+   "on_board": 2.5,
+   "idle": 4.0
+  },
+  "4": {
+   "boards": 278,
+   "on_board": 6.92,
+   "idle": 3.49
+  },
+  "5": {
+   "boards": 1396,
+   "on_board": 10.68,
+   "idle": 3.37
+  },
+  "6": {
+   "boards": 1217,
+   "on_board": 15.24,
+   "idle": 2.88
+  },
+  "7": {
+   "boards": 307,
+   "on_board": 18.43,
+   "idle": 2.91
+  },
+  "place1": {
+   "boards": 400,
+   "on_board": 17.0,
+   "idle": 2.71
   }
  },
  "real_families_mean_place": {

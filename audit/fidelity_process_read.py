@@ -5,6 +5,10 @@
 
 (가) 같은 단계에 끝난 보드끼리 값 0~6을 차례로 봐서 처음 갈라지는 칸. (나) 보드 유닛 수가 왜 적은가.
 (다) 레벨 8 이상에서 5코스트의 길(판정 없음). (라) 아래쪽 자리가 일찍 탈락하는 길(판정 없음).
+
+17절부터: 규칙 후보를 켠 기록을 16절 기록과 견준다.
+    python -m audit.fidelity_process_read --compare results/fidelity_process_read.json results/fidelity_process_read_nodup.json
+    python -m audit.fidelity_process_read --ab results/spend_lesson_nodup_....json results/spend_lesson_none_....json
 """
 import argparse
 import gzip
@@ -16,6 +20,7 @@ from collections import Counter, defaultdict
 from audit.fidelity_nine import board_counts
 from meta.play_stats import family
 from meta.real_games import STAGE_KEYS, slot_round
+from Simulator.item_stats import basic_items, item_builds
 from Simulator.stats import COST
 
 STAGES = (4, 5, 6, 7)
@@ -94,7 +99,11 @@ def reading_a(finals, real):
         se = statistics.pstdev(b[name] for b in boots)
         winner[name] = {'real': round(real1[name], 4), 'sim': round(mine[name], 4), 'se': round(se, 4),
                         'apart': None if size is None else bool(abs(real1[name] - mine[name]) >= size and abs(real1[name] - mine[name]) > 2 * se)}
-    return {'by_stage': out, 'first_apart': first, 'winner': winner}
+    early = {g['seed']: sum(stage_of(s['last_slot']) <= 5 for s in g['seats']) for g in finals}
+    share = lambda gs: sum(early[g] for g in gs) / sum(total[g] for g in gs)
+    by5 = {'real': round(sum(real['by_stage'][st]['seats'] for st in real['by_stage'] if int(st) <= 5) / all_real, 4), 'sim': round(share(games), 4),
+           'se': round(statistics.pstdev(share(rng.choices(games, k=len(games))) for _ in range(1000)), 4)}
+    return {'by_stage': out, 'first_apart': first, 'winner': winner, 'ended_by_stage_5': by5}
 
 
 def reading_b(finals):
@@ -114,6 +123,49 @@ def reading_b(finals):
     part = {k: abs(a[k]) / (abs(a['dup']) + abs(a['empty']) + abs(a['other'])) for k in ('dup', 'empty', 'other')}
     top = max(part, key=part.get)
     return {'per_board': out, 'share_of_parts': {k: round(v, 4) for k, v in part.items()}, 'cause': top if part[top] > 0.5 else 'mixed'}
+
+
+def parts(items):
+    """아이템 묶음의 조각 수(조각 1, 완성 아이템 2. 소모품과 케인의 형태 아이템은 0)."""
+    return sum(2 if i in item_builds else 1 if i in basic_items else 0 for i in items)
+
+
+def items(finals):
+    """확인만 하는 값: 끝난 단계마다 봇이 보드에 붙인 아이템과 놀리는 아이템(벤치 유닛에 붙은 것 + 아이템 칸)의 조각 수."""
+    rows = defaultdict(Counter)
+    for g in finals:
+        for s in g['seats']:
+            for key in (str(stage_of(s['last_slot'])), 'place1' if s['place'] == 1 else None):
+                if key:
+                    rows[key].update(boards=1, on_board=sum(parts(u[3]) for u in s['units']), idle=sum(parts(u[3]) for u in s['bench']) + parts(s['items']))
+    return {k: {'boards': c['boards'], 'on_board': round(c['on_board'] / c['boards'], 2), 'idle': round(c['idle'] / c['boards'], 2)} for k, c in sorted(rows.items())}
+
+
+def moved(base, new):
+    """17절 읽기 (다): 16절 기록(base)과 규칙 후보를 켠 기록(new)의 읽기 (가) 칸을 견준다. 두 값의 차가 두 표준오차를 제곱해 더한 값의
+    2배를 넘을 때만 움직였다고 하고, 움직인 칸은 실제와의 거리가 줄었으면 'toward', 늘었으면 'away'다."""
+    def cell(b, n):
+        moved = abs(n['sim'] - b['sim']) > 2 * (b['se'] ** 2 + n['se'] ** 2) ** 0.5
+        return {'real': b['real'], 'base': b['sim'], 'new': n['sim'],
+                'verdict': 'same' if not moved else 'toward' if abs(n['real'] - n['sim']) < abs(b['real'] - b['sim']) else 'away'}
+    out = {'by_stage': {st: {k: cell(v, new['a']['by_stage'][st][k]) for k, v in row.items()} for st, row in base['a']['by_stage'].items()},
+           'winner': {k: cell(v, new['a']['winner'][k]) for k, v in base['a']['winner'].items()},
+           'ended_by_stage_5': cell(base['a']['ended_by_stage_5'], new['a']['ended_by_stage_5'])}
+    dup = new['b']['per_board']['all']['boards_with_dup']
+    out['boards_with_dup'] = {'base': base['b']['per_board']['all']['boards_with_dup'], 'new': dup,
+                              'verdict': '대부분 없앴다' if dup < 0.15 else '일부만 없앴다' if dup <= 0.35 else '거의 못 없앴다'}
+    out['items'] = {'base': base.get('items'), 'new': new.get('items')}
+    return out
+
+
+def ab(arm, none):
+    """17절 읽기 (나): 넷 대 넷 실행에서 같은 시드의 대조 실행을 뺀 등수 차(양수면 규칙 자리가 낫다)와 판정."""
+    from hra.spend_lesson import adjusted
+    assert not arm['errors'] and not none['errors'] and arm['seed0'] == none['seed0'], '오류가 있거나 시드가 다르다'
+    r = adjusted(arm, none)
+    r['verdict'] = '세진다' if r['diff'] > 2 * r['se'] else '약해진다' if r['diff'] < -2 * r['se'] else '구별되지 않는다'
+    r['raw'] = {'arm': [arm['diff'], arm['se']], 'none': [none['diff'], none['se']]}
+    return r
 
 
 def copies(s):
@@ -186,22 +238,32 @@ def reading_d(finals, builds):
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
-    ap.add_argument('--final', required=True)
-    ap.add_argument('--build', required=True)
-    ap.add_argument('--real', required=True)
-    ap.add_argument('--out', required=True)
+    ap.add_argument('--final')
+    ap.add_argument('--build')
+    ap.add_argument('--real')
+    ap.add_argument('--out')
+    ap.add_argument('--compare', nargs=2, metavar=('BASE', 'NEW'))
+    ap.add_argument('--ab', nargs=2, metavar=('ARM', 'NONE'))
     a = ap.parse_args()
-    head = json.load(open(a.final, encoding='utf-8'))
-    assert not head['errors'] and all(head['against']['same'].values()), '셈 확인을 통과하지 못한 기록이다'
+    load = lambda path: json.load(open(path, encoding='utf-8'))
+    if a.compare or a.ab:
+        res = moved(*map(load, a.compare)) if a.compare else ab(*map(load, a.ab))
+        print(json.dumps(res, ensure_ascii=False, indent=1))
+        if a.out:
+            json.dump(res, open(a.out, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+        raise SystemExit
+    head = load(a.final)
+    assert not head['errors'] and all(head.get('against', {'same': {}})['same'].values()), '셈 확인을 통과하지 못한 기록이다'
     finals = head['rows']
     with gzip.open(a.build, 'rt', encoding='utf-8') as f:
         builds = [json.loads(line) for line in f]
-    real = json.load(open(a.real, encoding='utf-8'))['groups']['10.24']
+    real = load(a.real)['groups']['10.24']
     assert set(STAGE_KEYS) <= set(real['by_stage']['5'])
-    res = {'kind': 'process_read', 'games': len(finals), 'against': head['against'], 'fights_not_matching_hp': len(head['fights_not_matching_hp']),
+    res = {'kind': 'process_read', 'arm': head.get('arm'), 'games': len(finals), 'against': head.get('against'),
+           'fights_not_matching_hp': len(head['fights_not_matching_hp']),
            'a': reading_a(finals, real), 'b': reading_b(finals), 'c': reading_c(finals, builds), 'd': reading_d(finals, builds),
-           'real_families_mean_place': {f: v['all']['mean_place'] for f, v in real['families'].items()}}
+           'items': items(finals), 'real_families_mean_place': {f: v['all']['mean_place'] for f, v in real['families'].items()}}
     with open(a.out, 'w', encoding='utf-8') as f:
         json.dump(res, f, ensure_ascii=False, indent=1)
-    print(json.dumps({k: res[k] for k in ('games', 'against', 'fights_not_matching_hp')}, ensure_ascii=False))
+    print(json.dumps({k: res[k] for k in ('arm', 'games', 'against', 'fights_not_matching_hp')}, ensure_ascii=False))
     print('first apart:', res['a']['first_apart'], '| unit shortfall cause:', res['b']['cause'])
