@@ -53,6 +53,8 @@ KNOBS = {'win_threshold': 2, 'lose_hp': 50, 'keep': 50, 'floor_41': 20, 'floor_4
          'nine': None,
          # 3단계 체력 규칙 후보(meta/human_macro.plan): 켜면 4단계부터 걸던 체력 규칙(40 아래 10까지, 20 아래 다 씀)을 3단계부터 건다
          'hp3': False,
+         # 같은 이름을 겹쳐 올리지 않는 규칙 후보(HumanPolicy.undup, audit/fidelity.md 17절)
+         'no_dup': False,
          **textbook_knobs(os.environ.get('TEXTBOOK', ''))}
 
 
@@ -103,6 +105,7 @@ class HumanPolicy(DeckPolicy):
         self.moves, self.mode, self.rebuilt, self.switches, self.last_round = {}, None, False, 0, None
         self.rebuilt_at = None  # 연패형이 보드를 세운 라운드(그 라운드에만 리롤한다)
         self.fast9 = False  # 레벨 9 관문 후보 fast·b_all: 이 자리가 「빠른 9」를 시작했나(meta/human_macro.fast_start)
+        self._seen_dup = None  # 손잡이 no_dup이 이 라운드에 이미 본 (보드, 벤치). 속도
         self._seen_board = self._seen_shop = None  # 4-1 전 후반 덱 규칙이 이 라운드에 이미 본 (보드·벤치), (상점·골드·보드). 속도
         self.choose_decks = board is None
         self.set_board(board)
@@ -132,7 +135,8 @@ class HumanPolicy(DeckPolicy):
             self.update_mode(player, game_round)
             if self.choose_decks and game_round >= 3:
                 self.pick_deck(player, game_round)
-        return (self.fill(player, shop, mask) or (self.flex() and self.strongest(player))  # 후반 덱은 팔기 전에 올린다
+        return ((self.knobs['no_dup'] and self.undup(player))
+                or self.fill(player, shop, mask) or (self.flex() and self.strongest(player))  # 후반 덱은 팔기 전에 올린다
                 or self.sell(player) or self.sell_chosen(player)
                 or self.buy(player, shop, mask) or self.swap(player)
                 or (None if self.flex() else transfer_action(player, self.board))  # 후반 덱은 4-1 전에 옮기기를 미룬다
@@ -303,6 +307,34 @@ class HumanPolicy(DeckPolicy):
             return None
         x, y = next((x, y) for x, y, u in on if u is best[1])
         return f'5_{x_y_to_1d_coord(x, y)}_{28 + best[2]}'
+
+    def undup(self, player):
+        """손잡이 no_dup(audit/fidelity.md 17절): 같은 이름을 겹쳐 올리지 않는다. 빈자리가 있으면 보드에 없는 이름의 벤치 유닛
+        가운데 보드 점수(값 + 시너지)가 가장 오르는 것을 올린다(그런 유닛이 없으면 보드 채우기가 지금처럼 메운다). 빈자리가 없으면
+        겹친 장(선택받은 자는 빼고)을 벤치의 새 이름 유닛과 바꾸되, 보드 점수가 오를 때만 바꾼다."""
+        on = board_units(player)
+        units = [u for _, _, u in on]
+        names = Counter(u.name for u in units)
+        fresh = [(i, b) for i, b in enumerate(player.bench) if b and b.name not in names]
+        if not fresh:
+            return None
+        if player.num_units_in_play < player.max_units:
+            i, b = max(fresh, key=lambda f: (improvement(units, f[1], self.knobs, self.units, room=True)[0][0], -f[0]))
+            return self.agent.move_bench_to_empty_board(player, 28 + i, b.name)
+        dups = [(x, y, w) for x, y, w in on if names[w.name] > 1 and not w.chosen]
+        sig = (self.last_round, tuple((u.name, u.stars) for u in units), tuple(b and (b.name, b.stars) for b in player.bench))
+        if not dups or sig == self._seen_dup:
+            return None
+        base, best = active_of(trait_table(units)), None
+        for i, b in fresh:
+            for x, y, w in dups:
+                gain = worth(b) - worth(w) + self.knobs['syn_point'] * (active_of(trait_table([u for u in units if u is not w] + [b])) - base)
+                if gain > 0 and (best is None or gain > best[0]):
+                    best = (gain, x, y, i)
+        if best is None:
+            self._seen_dup = sig
+            return None
+        return f'5_{x_y_to_1d_coord(best[1], best[2])}_{28 + best[3]}'
 
     def update_mode(self, player, game_round):
         """2-3에 첫 대전 성적으로 초반 전략을 고르고, 연승형이 2~3단계에 두 번 연달아 지면 연패형으로 바꾼다.

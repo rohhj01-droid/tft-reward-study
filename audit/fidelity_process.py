@@ -15,6 +15,8 @@
     TEXTBOOK=era ACTIONS_PER_TURN=60 python -m audit.fidelity_process --games 400 --jobs 2 --final F.json --build B.jsonl.gz \
         --against results/plan_eval_meta_nine-none_cap60_era_chosen35_fix4_levels.json
     python -m audit.fidelity_process --show B.jsonl.gz 720000 0   (적어 둔 기록에서 한 판 한 자리의 빌드업을 찍어 본다)
+17절부터: --arm을 주면 여덟 자리 모두 그 수업 팔(hra.spend_lesson의 팔 이름, 예: nodup)이다. --partial을 주면 끝난 판마다 그 파일에
+한 줄씩 적고, 다시 부르면 적힌 판은 건너뛴다(전원이 빠져 꺼져도 이어 간다).
 """
 import argparse
 import gzip
@@ -88,11 +90,17 @@ def call(self, player, shop, game_round, mask):
 b4.side, sl.Lesson.__call__ = side, call
 
 
-def game(seed):
-    """시드 -> (시드, 끝 보드 기록(자리마다), 빌드업 기록, 오류)."""
-    _, out, err = b4.game(seed)
+def game(job):
+    """(시드, 팔 또는 None) -> (시드, 끝 보드 기록(자리마다), 빌드업 기록, 오류). 팔이 None이면 board4.game과 같은 판이다."""
+    seed, arm = job
+    b4.FIGHTS.clear()
+    b4.POL.clear()
+    _, rows, err = sl.lesson_game((seed, arm, True))
     if err is not None:
         return seed, None, None, err
+    for row, pol in zip(rows, sl.MADE):
+        row['pnum'] = pol.pnum
+    out = {'rows': rows, 'fights': list(b4.FIGHTS)}
     final = [{'pnum': row['pnum'], 'place': row['place'], 'deck': row['deck'], 'switches': pol.switches, 'last_slot': row['curve'][-1][0],
               **state(pol.player), 'record': board_record(pol.player)} for row, pol in zip(out['rows'], sl.MADE)]
     try:
@@ -112,10 +120,33 @@ def counts(finals):
             'by_place': by_place(players), 'by_level': by_level(players)}
 
 
-def run(games, jobs, final_path, build_path, against):
-    finals, errors, bad = [], [], []
-    with pinned_pool(jobs) as p, gzip.open(build_path, 'wt', encoding='utf-8') as f:
-        for seed, final, build, err in p.imap(game, [SEED_META + k for k in range(games)]):
+def lines(path):
+    """이어 하기 파일의 온전한 줄들. 쓰다가 꺼져 깨진 줄은 건너뛴다(그 판은 다시 돌린다)."""
+    if os.path.exists(path):
+        with open(path, encoding='utf-8') as f:
+            for line in f:
+                try:
+                    yield json.loads(line)
+                except ValueError:
+                    pass
+
+
+def run(games, jobs, final_path, build_path, against, arm=None, partial=None):
+    seeds = [SEED_META + k for k in range(games)]
+    partial = partial or build_path + '.partial'
+    done = {row[0] for row in lines(partial)}
+    todo = [(s, arm) for s in seeds if s not in done]
+    if todo:
+        with pinned_pool(jobs) as p, open(partial, 'a', encoding='utf-8') as f:
+            for row in p.imap_unordered(game, todo):
+                f.write(json.dumps(row, ensure_ascii=False, separators=(',', ':')) + '\n')
+                f.flush()
+    finals, errors, bad, seen = [], [], [], set()
+    with gzip.open(build_path, 'wt', encoding='utf-8') as f:
+        for seed, final, build, err in sorted(lines(partial), key=lambda row: row[0]):  # 시드 순서로 적는다(이어 하기 파일은 끝난 순서다)
+            if seed in seen or seed not in seeds:
+                continue
+            seen.add(seed)
             if err is not None:
                 errors.append([seed, err])
                 continue
@@ -123,7 +154,8 @@ def run(games, jobs, final_path, build_path, against):
             if isinstance(build['fights_ok'], str):
                 bad.append([seed, build['fights_ok']])
             f.write(json.dumps(build, ensure_ascii=False, separators=(',', ':')) + '\n')
-    head = {'kind': 'process_final', 'games': games, **environment(), 'chosen_shop_chance': Simulator.pool.CHOSEN_SHOP_CHANCE,
+    assert len(seen) == games, (len(seen), games)
+    head = {'kind': 'process_final', 'arm': arm, 'games': games, **environment(), 'chosen_shop_chance': Simulator.pool.CHOSEN_SHOP_CHANCE,
             'errors': errors, 'fights_not_matching_hp': bad}
     if against:
         ref, mine = json.load(open(against, encoding='utf-8')), counts(finals)
@@ -158,12 +190,14 @@ if __name__ == '__main__':
     ap.add_argument('--jobs', type=int, default=2)
     ap.add_argument('--final')
     ap.add_argument('--build')
+    ap.add_argument('--arm', default='none', help='여덟 자리 모두에 켤 수업 팔(hra.spend_lesson의 팔 이름). none이면 교과서 그대로')
+    ap.add_argument('--partial', help='끝난 판마다 한 줄씩 적는 이어 하기 파일(기본: 빌드업 파일 이름 + .partial)')
     ap.add_argument('--against', help='같은 판의 audit.fidelity_nine 결과 파일(등수별·끝 레벨별 셈이 같은지 본다)')
     ap.add_argument('--show', nargs=3, metavar=('BUILD', 'SEED', 'PNUM'))
     a = ap.parse_args()
     if a.show:
         show(a.show[0], int(a.show[1]), int(a.show[2]))
     else:
-        head = run(a.games, a.jobs, a.final, a.build, a.against)
+        head = run(a.games, a.jobs, a.final, a.build, a.against, None if a.arm == 'none' else a.arm, a.partial)
         print(json.dumps(head, ensure_ascii=False))
         assert not a.against or all(head['against']['same'].values()), '15절 실행 1과 셈이 다르다'

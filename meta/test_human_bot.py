@@ -1030,6 +1030,39 @@ def flex_puts_bench_unit_on_board_before_selling_test():
     assert p.bench_full() and policy(p, ['jax'] * 5, 10, OPEN) == f'5_{x_y_to_1d_coord(2, 0)}_28'
 
 
+def no_dup_swaps_a_duplicate_for_a_fresh_bench_unit_only_when_the_score_rises_test():
+    """손잡이 no_dup(audit/fidelity.md 17절): 보드에 같은 이름이 두 장이면 겹친 장을 벤치의 새 이름 유닛과 바꾼다. 보드 점수
+    (값 + 시너지)가 오를 때만 바꾸고, 선택받은 자는 내리지 않는다. 손잡이를 끄면(기본) 아무것도 하지 않는다."""
+    from meta.human_bot import KNOBS, HumanPolicy
+    names = SHOOTERS4 + ['jhin', 'jhin', 'garen', 'vi']
+    on = lambda: HumanPolicy(None, SHARPSHOOTERS, [], random.Random(0), knobs={'no_dup': True})
+    assert KNOBS['no_dup'] is False
+    assert on().undup(full_board(names)) == f'5_{4 * 4}_28'  # 요네(5) > 진 1성(4): 앞의 진을 내린다
+    assert on().undup(full_board(names, bench_names=('fiora',))) is None  # 피오라(1)는 진(4)보다 못하고 켜는 특성도 없다
+    assert on().undup(full_board(names, bench_names=('jhin',))) is None  # 벤치도 같은 이름이면 바꿀 것이 없다
+    p = full_board(names)
+    p.chosen = p.board[4][0].chosen = 'sharpshooter'
+    assert on().undup(p) == f'5_{4 * 5}_28'  # 선택받은 자는 두고 다른 장을 내린다
+    assert on().undup(full_board(SHOOTERS4 + ['jhin', 'garen', 'vi', 'kennen'])) is None  # 겹친 이름이 없으면 그대로
+
+
+def no_dup_fills_an_empty_slot_with_a_fresh_unit_test():
+    """보드에 빈자리가 생기면 기본 봇 규칙은 벤치 첫 유닛을 올려서, 그것이 보드에 있는 이름이면 겹친다. 손잡이 no_dup을 켜면
+    보드에 없는 이름의 벤치 유닛을 먼저 올린다. 벤치에 새 이름이 없으면 지금처럼 채운다."""
+    from meta.human_bot import HumanPolicy
+    shop = ['garen'] * 5
+    p = deck_player(['jhin', 'vayne', 'teemo'], ['jhin', 'yone'], gold=0)
+    p.max_units += 1
+    off = HumanPolicy(p.default_agent, SHARPSHOOTERS, [], random.Random(0))
+    assert off(p, shop, 12, OPEN).startswith('5_28_')  # 벤치 첫 칸의 진을 올려 겹친다
+    on = HumanPolicy(p.default_agent, SHARPSHOOTERS, [], random.Random(0), knobs={'no_dup': True})
+    assert on(p, shop, 12, OPEN).startswith('5_29_')  # 요네를 올린다
+    p = deck_player(['jhin', 'vayne', 'teemo'], ['jhin'], gold=0)
+    p.max_units += 1
+    on = HumanPolicy(p.default_agent, SHARPSHOOTERS, [], random.Random(0), knobs={'no_dup': True})
+    assert on(p, shop, 12, OPEN).startswith('5_28_')  # 새 이름이 없으면 빈자리를 그대로 채운다
+
+
 if __name__ == '__main__':
     for name, test in list(globals().items()):
         if name.endswith('_test'):

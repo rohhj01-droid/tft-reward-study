@@ -24,6 +24,8 @@
 팔 'b_all' (셋을 함께): fast, stage6, carry1을 이 차례로 본다.
 팔 'hp3' (3단계 체력 규칙): 4단계부터 걸던 체력 규칙(체력 40 아래 10골드까지, 20 아래 0까지 리롤)을 3단계(3-1)부터 건다.
                      위 머리말의 예외(4-5 전, 느린 리롤 덱, 체력 40 아래는 그대로)에 들지 않고, 4단계 규칙처럼 이들에도 걸린다.
+팔 'nodup' (겹쳐 올리지 않기): 돈 쓰는 규칙은 그대로 두고, 같은 이름의 유닛을 보드에 두 장 올리지 않는다(meta/human_bot.HumanPolicy.undup,
+                     audit/fidelity.md 17절).
 팔 'none' (대조): 양쪽 모두 교과서다. 같은 시드에서 자리 뽑기만으로 생기는 차를 잰다.
 
 규칙은 교과서의 손잡이로 들어 있고(meta/human_macro.spend_plan, meta/human_bot.KNOBS의 spend·lose_5) 수업 자리는 그 손잡이만
@@ -72,7 +74,8 @@ class Lesson(HumanPolicy):
 
     def __init__(self, *a, **k):
         super().__init__(*a, **k)
-        self.knobs.update({'lose_5': True} if self.arm == 'lv5' else {'hp3': True} if self.arm == 'hp3' else {'late': self.arm} if self.arm in LATE_ARMS
+        self.knobs.update({'lose_5': True} if self.arm == 'lv5' else {'hp3': True} if self.arm == 'hp3' else {'no_dup': True} if self.arm == 'nodup'
+                          else {'late': self.arm} if self.arm in LATE_ARMS
                           else {'nine': self.arm} if self.arm in NINE_ARMS else {'spend': self.arm} if self.arm else {})
         self.curve, self.rolls8, self.deck15, self.deck18, self.carry2, self.four2 = [], 0, None, None, False, 0
         MADE.append(self)
@@ -247,7 +250,7 @@ def line(res):
 def parse(argv=None):
     """명령줄 인자. --arm none은 양쪽 모두 교과서인 대조 실행이다(자리 뽑기 흔들림을 잰다)."""
     ap = argparse.ArgumentParser()
-    ap.add_argument('--arm', choices=(*ARMS, *LATE_ARMS, *NINE_ARMS, 'lv5', 'hp3', 'none'), required=True)
+    ap.add_argument('--arm', choices=(*ARMS, *LATE_ARMS, *NINE_ARMS, 'lv5', 'hp3', 'nodup', 'none'), required=True)
     ap.add_argument('--everyone', action='store_true', help='여덟 자리 모두 이 팔이다')
     ap.add_argument('--group', choices=('deck15', 'deck18'), default='deck18')
     ap.add_argument('--games', type=int, default=400)
