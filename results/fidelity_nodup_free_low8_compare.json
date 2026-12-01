@@ -1,0 +1,464 @@
+{
+ "by_stage": {
+  "4": {
+   "share": {
+    "real": 0.0333,
+    "base": 0.0862,
+    "new": 0.0919,
+    "verdict": "same"
+   },
+   "level_8_up": {
+    "real": 0.2479,
+    "base": 0.0181,
+    "new": 0.3469,
+    "verdict": "toward"
+   },
+   "units_per_board": {
+    "real": 6.917,
+    "base": 6.7935,
+    "new": 7.0952,
+    "verdict": "away"
+   },
+   "four_two_star_share": {
+    "real": 0.2115,
+    "base": 0.0987,
+    "new": 0.1002,
+    "verdict": "same"
+   },
+   "five_per_board": {
+    "real": 0.5409,
+    "base": 0.0942,
+    "new": 0.1395,
+    "verdict": "same"
+   },
+   "level_9": {
+    "real": 0.0002,
+    "base": 0.0,
+    "new": 0.0,
+    "verdict": "same"
+   },
+   "five_two_star_share": {
+    "real": 0.0357,
+    "base": 0.0,
+    "new": 0.0,
+    "verdict": "same"
+   },
+   "gold_left": {
+    "real": 13.9973,
+    "base": 0.5036,
+    "new": 0.5272,
+    "verdict": "same"
+   },
+   "three_star_per_board": {
+    "real": 0.1802,
+    "base": 0.0942,
+    "new": 0.1224,
+    "verdict": "same"
+   },
+   "items_on_board": {
+    "real": 8.6952,
+    "base": 8.6341,
+    "new": 8.5374,
+    "verdict": "same"
+   }
+  },
+  "5": {
+   "share": {
+    "real": 0.3213,
+    "base": 0.4269,
+    "new": 0.4244,
+    "verdict": "same"
+   },
+   "level_8_up": {
+    "real": 0.8032,
+    "base": 0.6999,
+    "new": 0.7445,
+    "verdict": "toward"
+   },
+   "units_per_board": {
+    "real": 7.7323,
+    "base": 7.5249,
+    "new": 7.5876,
+    "verdict": "toward"
+   },
+   "four_two_star_share": {
+    "real": 0.5214,
+    "base": 0.2632,
+    "new": 0.2671,
+    "verdict": "same"
+   },
+   "five_per_board": {
+    "real": 1.4966,
+    "base": 0.8272,
+    "new": 1.0353,
+    "verdict": "toward"
+   },
+   "level_9": {
+    "real": 0.0273,
+    "base": 0.0,
+    "new": 0.0,
+    "verdict": "same"
+   },
+   "five_two_star_share": {
+    "real": 0.1385,
+    "base": 0.0204,
+    "new": 0.0213,
+    "verdict": "same"
+   },
+   "gold_left": {
+    "real": 5.7213,
+    "base": 0.5198,
+    "new": 0.4978,
+    "verdict": "same"
+   },
+   "three_star_per_board": {
+    "real": 0.3076,
+    "base": 0.1691,
+    "new": 0.1694,
+    "verdict": "same"
+   },
+   "items_on_board": {
+    "real": 13.6002,
+    "base": 11.7921,
+    "new": 11.7666,
+    "verdict": "same"
+   }
+  },
+  "6": {
+   "share": {
+    "real": 0.5322,
+    "base": 0.3866,
+    "new": 0.3859,
+    "verdict": "same"
+   },
+   "level_8_up": {
+    "real": 0.9716,
+    "base": 0.9224,
+    "new": 0.9344,
+    "verdict": "same"
+   },
+   "units_per_board": {
+    "real": 8.2209,
+    "base": 7.9184,
+    "new": 7.9304,
+    "verdict": "same"
+   },
+   "four_two_star_share": {
+    "real": 0.7735,
+    "base": 0.6585,
+    "new": 0.6359,
+    "verdict": "same"
+   },
+   "five_per_board": {
+    "real": 2.4185,
+    "base": 2.6589,
+    "new": 2.7506,
+    "verdict": "same"
+   },
+   "level_9": {
+    "real": 0.2949,
+    "base": 0.0525,
+    "new": 0.0551,
+    "verdict": "same"
+   },
+   "five_two_star_share": {
+    "real": 0.4089,
+    "base": 0.0952,
+    "new": 0.0989,
+    "verdict": "same"
+   },
+   "gold_left": {
+    "real": 3.9582,
+    "base": 5.346,
+    "new": 5.3587,
+    "verdict": "same"
+   },
+   "three_star_per_board": {
+    "real": 0.5464,
+    "base": 0.4349,
+    "new": 0.4526,
+    "verdict": "same"
+   },
+   "items_on_board": {
+    "real": 18.0503,
+    "base": 15.6055,
+    "new": 15.6543,
+    "verdict": "same"
+   }
+  },
+  "7": {
+   "share": {
+    "real": 0.1107,
+    "base": 0.1,
+    "new": 0.0975,
+    "verdict": "same"
+   },
+   "level_8_up": {
+    "real": 0.9962,
+    "base": 0.9656,
+    "new": 0.9679,
+    "verdict": "same"
+   },
+   "units_per_board": {
+    "real": 8.5698,
+    "base": 8.2375,
+    "new": 8.2372,
+    "verdict": "same"
+   },
+   "four_two_star_share": {
+    "real": 0.8779,
+    "base": 0.8,
+    "new": 0.8211,
+    "verdict": "same"
+   },
+   "five_per_board": {
+    "real": 3.1545,
+    "base": 3.6969,
+    "new": 3.7596,
+    "verdict": "same"
+   },
+   "level_9": {
+    "real": 0.6321,
+    "base": 0.2875,
+    "new": 0.2853,
+    "verdict": "same"
+   },
+   "five_two_star_share": {
+    "real": 0.6933,
+    "base": 0.2764,
+    "new": 0.3009,
+    "verdict": "same"
+   },
+   "gold_left": {
+    "real": 3.6493,
+    "base": 6.5469,
+    "new": 5.9167,
+    "verdict": "same"
+   },
+   "three_star_per_board": {
+    "real": 0.8041,
+    "base": 0.6156,
+    "new": 0.5481,
+    "verdict": "same"
+   },
+   "items_on_board": {
+    "real": 21.3157,
+    "base": 19.0375,
+    "new": 18.7788,
+    "verdict": "same"
+   }
+  }
+ },
+ "winner": {
+  "level_8_up": {
+   "real": 0.9971,
+   "base": 0.9675,
+   "new": 0.9725,
+   "verdict": "same"
+  },
+  "units_per_board": {
+   "real": 8.636,
+   "base": 8.1525,
+   "new": 8.155,
+   "verdict": "same"
+  },
+  "four_two_star_share": {
+   "real": 0.8445,
+   "base": 0.8082,
+   "new": 0.7742,
+   "verdict": "same"
+  },
+  "five_per_board": {
+   "real": 3.314,
+   "base": 3.3175,
+   "new": 3.44,
+   "verdict": "same"
+  },
+  "level_9": {
+   "real": 0.6643,
+   "base": 0.245,
+   "new": 0.245,
+   "verdict": "same"
+  },
+  "five_two_star_share": {
+   "real": 0.6652,
+   "base": 0.214,
+   "new": 0.2311,
+   "verdict": "same"
+  },
+  "gold_left": {
+   "real": 5.04,
+   "base": 20.0125,
+   "new": 19.225,
+   "verdict": "same"
+  },
+  "three_star_per_board": {
+   "real": 0.685,
+   "base": 0.635,
+   "new": 0.74,
+   "verdict": "same"
+  },
+  "items_on_board": {
+   "real": 20.262,
+   "base": 17.585,
+   "new": 17.48,
+   "verdict": "same"
+  }
+ },
+ "ended_by_stage_5": {
+  "real": 0.3571,
+  "base": 0.5134,
+  "new": 0.5166,
+  "verdict": "same"
+ },
+ "boards_with_dup": {
+  "base": 0.0253,
+  "new": 0.0222,
+  "verdict": "대부분 없앴다"
+ },
+ "items": {
+  "base": {
+   "3": {
+    "boards": 1,
+    "on_board": 2.0,
+    "idle": 2.0
+   },
+   "4": {
+    "boards": 276,
+    "on_board": 8.63,
+    "idle": 1.86
+   },
+   "5": {
+    "boards": 1366,
+    "on_board": 11.79,
+    "idle": 2.26
+   },
+   "6": {
+    "boards": 1237,
+    "on_board": 15.61,
+    "idle": 2.45
+   },
+   "7": {
+    "boards": 320,
+    "on_board": 19.04,
+    "idle": 2.65
+   },
+   "place1": {
+    "boards": 400,
+    "on_board": 17.59,
+    "idle": 2.24
+   }
+  },
+  "new": {
+   "3": {
+    "boards": 1,
+    "on_board": 2.0,
+    "idle": 2.0
+   },
+   "4": {
+    "boards": 294,
+    "on_board": 8.54,
+    "idle": 2.04
+   },
+   "5": {
+    "boards": 1358,
+    "on_board": 11.77,
+    "idle": 2.3
+   },
+   "6": {
+    "boards": 1235,
+    "on_board": 15.65,
+    "idle": 2.42
+   },
+   "7": {
+    "boards": 312,
+    "on_board": 18.78,
+    "idle": 2.7
+   },
+   "place1": {
+    "boards": 400,
+    "on_board": 17.48,
+    "idle": 2.26
+   }
+  }
+ },
+ "out_rounds": {
+  "4-1": {
+   "real": 0.0071,
+   "base": 0.0,
+   "new": 0.0,
+   "verdict": "same"
+  },
+  "4-2": {
+   "real": 0.0588,
+   "base": 0.0,
+   "new": 0.0,
+   "verdict": "same"
+  },
+  "4-3": {
+   "real": 0.1077,
+   "base": 0.0,
+   "new": 0.1026,
+   "verdict": "toward"
+  },
+  "4-5": {
+   "real": 0.2425,
+   "base": 0.0,
+   "new": 0.337,
+   "verdict": "toward"
+  },
+  "4-6": {
+   "real": 0.3518,
+   "base": 0.0413,
+   "new": 0.482,
+   "verdict": "toward"
+  },
+  "5-1": {
+   "real": 0.5981,
+   "base": 0.3386,
+   "new": 0.6432,
+   "verdict": "toward"
+  },
+  "5-2": {
+   "real": 0.7124,
+   "base": 0.7133,
+   "new": 0.7053,
+   "verdict": "same"
+  },
+  "5-3": {
+   "real": 0.7889,
+   "base": 0.7844,
+   "new": 0.7796,
+   "verdict": "same"
+  },
+  "5-5": {
+   "real": 0.8564,
+   "base": 0.797,
+   "new": 0.7945,
+   "verdict": "same"
+  },
+  "5-6": {
+   "real": 0.8941,
+   "base": 0.8533,
+   "new": 0.7881,
+   "verdict": "same"
+  }
+ },
+ "stage4_level7": {
+  "real": {
+   "seats": 3859,
+   "gold": 16.74,
+   "rich": 0.2283
+  },
+  "base": {
+   "seats": 271,
+   "gold": 0.5,
+   "rich": 0.0
+  },
+  "new": {
+   "seats": 192,
+   "gold": 0.55,
+   "rich": 0.0
+  }
+ }
+}
