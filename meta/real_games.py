@@ -30,7 +30,8 @@ SIX = ('warlord', 'cultist', 'divine', 'ninja', 'dusk', 'sharpshooter')  # hra/e
 ALIVE = {'5-1': 26, '5-5': 30, '6-1': 33, '6-5': 37, '7-1': 40}
 FIRST_ROUND = 19  # 4-1. 1등이 이보다 먼저 끝난 판은 다시 하기로 본다
 GROUPS = {'all': None, '10.23-10.25': {'10.23', '10.24', '10.25'}, '10.24': {'10.24'}}
-STAGE_KEYS = ('seats', 'level_8_up', 'level_9', 'gold', 'boards', 'units', 'three', 'four', 'four_two', 'five', 'five_two', 'items')  # 끝난 단계별 셈(by_stage)
+STAGE_KEYS = ('seats', 'level_8_up', 'level_9', 'gold', 'boards', 'units', 'three', 'four', 'four_two', 'five', 'five_two', 'items',
+              'chosen', 'chosen_four', 'chosen_five')  # 끝난 단계별 셈(by_stage). chosen은 선택받은 자를 보드에 둔 보드 수, 뒤 둘은 그것이 4·5코스트인 수
 ROUND_KEYS = ('seats', 'level_8_up', 'seats_7', 'gold_7', 'rich_7')  # 탈락한 라운드별 셈(by_round). rich_7은 레벨 7 이하이고 30골드 이상
 ITEMS = re.compile(r"'items': \[([^\]]*)\]")
 UNIT = re.compile(r"'(\w+)': \{'items': \[[^\]]*\], 'stars': (\d)\}")
@@ -129,6 +130,8 @@ class Tally:
                 b['boards'] += 1
                 b['units'] += len(s['units'])
                 b['items'] += s.get('items') or 0
+                chosen = s.get('chosen') if s.get('chosen') in dict(s['units']) else None
+                b.update(chosen=int(chosen is not None), chosen_four=int(chosen in FOUR), chosen_five=int(chosen in FIVE))
                 for name, stars in s['units']:
                     b['three'] += stars >= 3
                     for key, group in (('five', FIVE), ('four', FOUR)):
@@ -157,7 +160,8 @@ class Tally:
             row.update(units_per_board=round(b['units'] / b['boards'], 3), five_per_board=round(b['five'] / b['boards'], 3),
                        five_two_star_per_board=round(b['five_two'] / b['boards'], 3), three_star_per_board=round(b['three'] / b['boards'], 3),
                        five_two_star_share=round(b['five_two'] / max(1, b['five']), 4), items_per_board=round(b['items'] / b['boards'], 3),
-                       four_two_star_share=round(b['four_two'] / max(1, b['four']), 4))
+                       four_two_star_share=round(b['four_two'] / max(1, b['four']), 4),
+                       **{k + '_per_board': round(b[k] / b['boards'], 4) for k in ('chosen', 'chosen_four', 'chosen_five')})
         return row
 
     def summary(self):
@@ -191,7 +195,8 @@ def tally_csv(path):
                 continue
             seat = {'place': int(float(row['placement'])), 'level': int(float(row['level'])), 'round': int(float(row['last_round'])),
                     'gold': int(float(row['gold_left'])), 'seconds': float(row['time_in_game']),
-                    'units': parse_units(row['units']), 'items': parse_items(row['units']), 'traits': parse_traits(row['traits'])}
+                    'units': parse_units(row['units']), 'items': parse_items(row['units']), 'traits': parse_traits(row['traits']),
+                    'chosen': row['chosen_unit']}
             for name, patches in GROUPS.items():
                 if patches is None or row['patch_version'] in patches:
                     tallies[name].add(seat)

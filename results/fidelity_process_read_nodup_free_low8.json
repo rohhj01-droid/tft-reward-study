@@ -66,6 +66,24 @@
      "sim": 8.5374,
      "se": 0.1263,
      "apart": null
+    },
+    "chosen_on_board": {
+     "real": 0.6943,
+     "sim": 0.4048,
+     "se": 0.0297,
+     "apart": null
+    },
+    "chosen_four_on_board": {
+     "real": 0.0966,
+     "sim": 0.017,
+     "se": 0.0078,
+     "apart": null
+    },
+    "chosen_five_on_board": {
+     "real": 0.0,
+     "sim": 0.0,
+     "se": 0.0,
+     "apart": null
     }
    },
    "5": {
@@ -127,6 +145,24 @@
      "real": 13.6002,
      "sim": 11.7666,
      "se": 0.0639,
+     "apart": null
+    },
+    "chosen_on_board": {
+     "real": 0.8284,
+     "sim": 0.6193,
+     "se": 0.0127,
+     "apart": null
+    },
+    "chosen_four_on_board": {
+     "real": 0.314,
+     "sim": 0.0788,
+     "se": 0.0071,
+     "apart": null
+    },
+    "chosen_five_on_board": {
+     "real": 0.0102,
+     "sim": 0.0,
+     "se": 0.0,
      "apart": null
     }
    },
@@ -190,6 +226,24 @@
      "sim": 15.6543,
      "se": 0.0705,
      "apart": null
+    },
+    "chosen_on_board": {
+     "real": 0.9466,
+     "sim": 0.8259,
+     "se": 0.0102,
+     "apart": null
+    },
+    "chosen_four_on_board": {
+     "real": 0.3464,
+     "sim": 0.1255,
+     "se": 0.0088,
+     "apart": null
+    },
+    "chosen_five_on_board": {
+     "real": 0.111,
+     "sim": 0.0008,
+     "se": 0.0008,
+     "apart": null
     }
    },
    "7": {
@@ -252,6 +306,24 @@
      "sim": 18.7788,
      "se": 0.1503,
      "apart": null
+    },
+    "chosen_on_board": {
+     "real": 0.9852,
+     "sim": 0.9455,
+     "se": 0.0144,
+     "apart": null
+    },
+    "chosen_four_on_board": {
+     "real": 0.2702,
+     "sim": 0.1218,
+     "se": 0.0187,
+     "apart": null
+    },
+    "chosen_five_on_board": {
+     "real": 0.2267,
+     "sim": 0.0096,
+     "se": 0.0056,
+     "apart": null
     }
    }
   },
@@ -312,6 +384,24 @@
     "real": 20.262,
     "sim": 17.48,
     "se": 0.1298,
+    "apart": null
+   },
+   "chosen_on_board": {
+    "real": 0.9833,
+    "sim": 0.9175,
+    "se": 0.0138,
+    "apart": null
+   },
+   "chosen_four_on_board": {
+    "real": 0.2871,
+    "sim": 0.12,
+    "se": 0.0167,
+    "apart": null
+   },
+   "chosen_five_on_board": {
+    "real": 0.2705,
+    "sim": 0.0075,
+    "se": 0.0042,
     "apart": null
    }
   },

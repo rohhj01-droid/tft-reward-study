@@ -30,7 +30,10 @@ VALUES = [('level_8_up', lambda c: c['level_8_up'] / c['seats'], 0.10), ('units_
           ('four_two_star_share', lambda c: c['four_two'] / max(1, c['four']), 0.10), ('five_per_board', lambda c: c['five'] / c['boards'], 0.5),
           ('level_9', lambda c: c['level_9'] / c['seats'], 0.10), ('five_two_star_share', lambda c: c['five_two'] / max(1, c['five']), 0.10)]
 WATCH = [('gold_left', lambda c: c['gold'] / c['seats']), ('three_star_per_board', lambda c: c['three'] / c['boards']),
-         ('items_on_board', lambda c: c['items'] / c['boards'])]  # 확인만 하는 값. 18절부터 보드에 붙인 아이템의 조각 수도 본다
+         ('items_on_board', lambda c: c['items'] / c['boards']),  # 확인만 하는 값. 18절부터 보드에 붙인 아이템의 조각 수도 본다
+         # 19절 덧붙임부터: 선택받은 자를 보드에 둔 보드의 몫, 그것이 4코스트·5코스트인 보드의 몫
+         ('chosen_on_board', lambda c: c['chosen'] / c['boards']), ('chosen_four_on_board', lambda c: c['chosen_four'] / c['boards']),
+         ('chosen_five_on_board', lambda c: c['chosen_five'] / c['boards'])]
 GROUPS = ((1, 2), (3, 4), (5, 6), (7, 8))
 STARTS = {'2-1': 3, '3-1': 9, '4-1': 15, '5-1': 21, '6-1': 27}  # 단계의 첫 칸
 
@@ -43,7 +46,9 @@ def stage_of(slot):
 def seat_counts(s):
     """끝 보드 기록 한 자리 -> meta/real_games.py의 끝난 단계별 셈과 같은 칸."""
     b = board_counts([s['record']])
+    chosen = [u[1] for u in s['units'] if u[4]]  # 보드의 선택받은 자의 코스트(없으면 빈 목록)
     return Counter(seats=1, level_8_up=int(s['level'] >= 8), level_9=int(s['level'] >= 9), gold=s['gold'], boards=1, items=sum(parts(u[3]) for u in s['units']),
+                   chosen=int(bool(chosen)), chosen_four=int(4 in chosen), chosen_five=int(5 in chosen),
                    **{k: b[k] for k in ('units', 'three', 'four', 'four_two', 'five', 'five_two')})
 
 
@@ -85,7 +90,8 @@ def reading_a(finals, real):
     p1 = real['by_place']['1']
     real1 = {'level_8_up': p1['level']['8'] + p1['level']['9'], 'units_per_board': p1['units_per_board'], 'four_two_star_share': p1['four_two_star_share'],
              'five_per_board': p1['five_per_board'], 'level_9': p1['level']['9'], 'five_two_star_share': p1['five_two_star_share'],
-             'gold_left': p1['gold_left']['mean'], 'three_star_per_board': p1['three_star_per_board'], 'items_on_board': p1['items_per_board']}
+             'gold_left': p1['gold_left']['mean'], 'three_star_per_board': p1['three_star_per_board'], 'items_on_board': p1['items_per_board'],
+             'chosen_on_board': p1['chosen_per_board'], 'chosen_four_on_board': p1['chosen_four_per_board'], 'chosen_five_on_board': p1['chosen_five_per_board']}
     per_game = {g['seed']: sum((seat_counts(s) for s in g['seats'] if s['place'] == 1), Counter()) for g in finals}
     games = list(per_game)
 

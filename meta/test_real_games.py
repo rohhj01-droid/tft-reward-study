@@ -18,17 +18,17 @@ def _units(*pairs, items=()):
 
 
 def _match(patch, mid, seats):
-    """seats: 등수 1~8 차례로 (레벨, 남은 골드, 마지막 라운드, 유닛 문자열, 특성 문자열)."""
-    return [[patch, mid, f'{mid}-player{p}', p, lv, gold, last, 1800.0, 0, 0, '', '', units, traits]
-            for p, (lv, gold, last, units, traits) in enumerate(seats, 1)]
+    """seats: 등수 1~8 차례로 (레벨, 남은 골드, 마지막 라운드, 유닛 문자열, 특성 문자열[, 선택받은 자 유닛])."""
+    return [[patch, mid, f'{mid}-player{p}', p, lv, gold, last, 1800.0, 0, 0, chosen[0] if chosen else '', '', units, traits]
+            for p, (lv, gold, last, units, traits, *chosen) in enumerate(seats, 1)]
 
 
 def _csv():
     """판 셋: 10.24 한 판, 10.19 한 판, 1등이 1-3에 끝난 다시 하기 판 하나."""
     dusk = "{'Dusk': 4}"
     a = _match('10.24', 'MATCHSECRET-A', [
-        (9, 3, 40, _units(('Yone', 2), ('Kayn', 1), ('Riven', 2), ('Shen', 1), items=(99, 5)), dusk),
-        (8, 0, 40, _units(('Yone', 1)), "{'Warlord': 6}")] +
+        (9, 3, 40, _units(('Yone', 2), ('Kayn', 1), ('Riven', 2), ('Shen', 1), items=(99, 5)), dusk, 'Riven'),
+        (8, 0, 40, _units(('Yone', 1)), "{'Warlord': 6}", 'Kayn')] +
         [(8, 0, 33 - k, _units(('Jinx', 2)), '{}') for k in range(6)])
     b = _match('10.19', 'MATCHSECRET-B', [
         (8, 10, 37, _units(('Zilean', 2)), dusk),
@@ -80,7 +80,10 @@ def tally_counts_boards_by_the_stage_they_ended_in_test():
     from meta.real_games import tally_csv
     st = tally_csv(_csv())['groups']['10.24']['by_stage']
     assert st['7'] == {'seats': 2, 'level_8_up': 2, 'level_9': 1, 'gold': 3, 'boards': 2, 'units': 5, 'three': 0,
-                       'four': 2, 'four_two': 1, 'five': 3, 'five_two': 1, 'items': 3}
+                       'four': 2, 'four_two': 1, 'five': 3, 'five_two': 1, 'items': 3,
+                       'chosen': 1, 'chosen_four': 1, 'chosen_five': 0}  # 선택받은 자: 1등은 보드의 리븐(4코스트), 2등은 보드에 없는 유닛이라 안 센다
+    first = tally_csv(_csv())['groups']['10.24']['by_place']['1']
+    assert first['chosen_per_board'] == 1 and first['chosen_four_per_board'] == 1 and first['chosen_five_per_board'] == 0
     assert tally_csv(_csv())['groups']['10.24']['by_place']['1']['items_per_board'] == 3  # 1등 보드: 완성 하나(2) + 조각 하나(1)
     assert st['6']['seats'] == 1 and st['5']['seats'] == 5 and st['5']['units'] == 5 and st['5']['five'] == 0
     # 탈락한 라운드별 셈(4·5단계, 1등 빼고): 자리, 레벨 8 이상, 레벨 7 이하 자리와 그 자리의 남은 골드 합·30골드 이상 수

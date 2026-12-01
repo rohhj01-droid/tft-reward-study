@@ -43,7 +43,10 @@
      "three_star_per_board": 0.87,
      "five_two_star_share": 0.6391,
      "items_per_board": 20.25,
-     "four_two_star_share": 0.8767
+     "four_two_star_share": 0.8767,
+     "chosen_per_board": 0.9526,
+     "chosen_four_per_board": 0.3375,
+     "chosen_five_per_board": 0.1712
     },
     "2": {
      "level": {
@@ -70,7 +73,10 @@
      "three_star_per_board": 0.782,
      "five_two_star_share": 0.5491,
      "items_per_board": 19.864,
-     "four_two_star_share": 0.8719
+     "four_two_star_share": 0.8719,
+     "chosen_per_board": 0.9404,
+     "chosen_four_per_board": 0.3471,
+     "chosen_five_per_board": 0.1029
     },
     "3": {
      "level": {
@@ -97,7 +103,10 @@
      "three_star_per_board": 0.646,
      "five_two_star_share": 0.407,
      "items_per_board": 18.381,
-     "four_two_star_share": 0.8313
+     "four_two_star_share": 0.8313,
+     "chosen_per_board": 0.9266,
+     "chosen_four_per_board": 0.3684,
+     "chosen_five_per_board": 0.0668
     },
     "4": {
      "level": {
@@ -124,7 +133,10 @@
      "three_star_per_board": 0.554,
      "five_two_star_share": 0.3208,
      "items_per_board": 17.365,
-     "four_two_star_share": 0.7917
+     "four_two_star_share": 0.7917,
+     "chosen_per_board": 0.9083,
+     "chosen_four_per_board": 0.3762,
+     "chosen_five_per_board": 0.0468
     },
     "5": {
      "level": {
@@ -151,7 +163,10 @@
      "three_star_per_board": 0.476,
      "five_two_star_share": 0.2596,
      "items_per_board": 16.574,
-     "four_two_star_share": 0.7416
+     "four_two_star_share": 0.7416,
+     "chosen_per_board": 0.8874,
+     "chosen_four_per_board": 0.374,
+     "chosen_five_per_board": 0.0311
     },
     "6": {
      "level": {
@@ -178,7 +193,10 @@
      "three_star_per_board": 0.42,
      "five_two_star_share": 0.2017,
      "items_per_board": 15.419,
-     "four_two_star_share": 0.6736
+     "four_two_star_share": 0.6736,
+     "chosen_per_board": 0.8577,
+     "chosen_four_per_board": 0.3569,
+     "chosen_five_per_board": 0.0171
     },
     "7": {
      "level": {
@@ -205,7 +223,10 @@
      "three_star_per_board": 0.359,
      "five_two_star_share": 0.1458,
      "items_per_board": 13.871,
-     "four_two_star_share": 0.5891
+     "four_two_star_share": 0.5891,
+     "chosen_per_board": 0.8167,
+     "chosen_four_per_board": 0.3295,
+     "chosen_five_per_board": 0.0069
     },
     "8": {
      "level": {
@@ -232,7 +253,10 @@
      "three_star_per_board": 0.289,
      "five_two_star_share": 0.0974,
      "items_per_board": 11.687,
-     "four_two_star_share": 0.4827
+     "four_two_star_share": 0.4827,
+     "chosen_per_board": 0.7471,
+     "chosen_four_per_board": 0.2579,
+     "chosen_five_per_board": 0.0016
     }
    },
    "alive": {
@@ -286,7 +310,10 @@
      "four_two": 0,
      "five": 0,
      "five_two": 0,
-     "items": 22
+     "items": 22,
+     "chosen": 2,
+     "chosen_four": 0,
+     "chosen_five": 0
     },
     "3": {
      "seats": 2574,
@@ -300,7 +327,10 @@
      "four_two": 11,
      "five": 1,
      "five_two": 0,
-     "items": 7683
+     "items": 7683,
+     "chosen": 896,
+     "chosen_four": 3,
+     "chosen_five": 0
     },
     "4": {
      "seats": 21700,
@@ -314,7 +344,10 @@
      "four_two": 9890,
      "five": 8884,
      "five_two": 326,
-     "items": 180846
+     "items": 180846,
+     "chosen": 14533,
+     "chosen_four": 2438,
+     "chosen_five": 0
     },
     "5": {
      "seats": 230985,
@@ -328,7 +361,10 @@
      "four_two": 320538,
      "five": 272233,
      "five_two": 37271,
-     "items": 3139529
+     "items": 3139529,
+     "chosen": 188421,
+     "chosen_four": 74891,
+     "chosen_five": 1434
     },
     "6": {
      "seats": 409024,
@@ -342,7 +378,10 @@
      "four_two": 827288,
      "five": 804491,
      "five_two": 317627,
-     "items": 7359441
+     "items": 7359441,
+     "chosen": 375152,
+     "chosen_four": 152804,
+     "chosen_five": 28533
     },
     "7": {
      "seats": 84500,
@@ -356,7 +395,10 @@
      "four_two": 184002,
      "five": 214126,
      "five_two": 144178,
-     "items": 1799642
+     "items": 1799642,
+     "chosen": 79642,
+     "chosen_four": 27025,
+     "chosen_five": 11633
     }
    },
    "by_round": {
@@ -755,7 +797,10 @@
      "three_star_per_board": 0.782,
      "five_two_star_share": 0.6524,
      "items_per_board": 20.291,
-     "four_two_star_share": 0.8585
+     "four_two_star_share": 0.8585,
+     "chosen_per_board": 0.9827,
+     "chosen_four_per_board": 0.3248,
+     "chosen_five_per_board": 0.2266
     },
     "2": {
      "level": {
@@ -782,7 +827,10 @@
      "three_star_per_board": 0.727,
      "five_two_star_share": 0.5551,
      "items_per_board": 19.855,
-     "four_two_star_share": 0.8573
+     "four_two_star_share": 0.8573,
+     "chosen_per_board": 0.9696,
+     "chosen_four_per_board": 0.3473,
+     "chosen_five_per_board": 0.1355
     },
     "3": {
      "level": {
@@ -809,7 +857,10 @@
      "three_star_per_board": 0.613,
      "five_two_star_share": 0.4108,
      "items_per_board": 18.365,
-     "four_two_star_share": 0.8148
+     "four_two_star_share": 0.8148,
+     "chosen_per_board": 0.9549,
+     "chosen_four_per_board": 0.3739,
+     "chosen_five_per_board": 0.0886
     },
     "4": {
      "level": {
@@ -836,7 +887,10 @@
      "three_star_per_board": 0.525,
      "five_two_star_share": 0.3236,
      "items_per_board": 17.36,
-     "four_two_star_share": 0.7745
+     "four_two_star_share": 0.7745,
+     "chosen_per_board": 0.9347,
+     "chosen_four_per_board": 0.3866,
+     "chosen_five_per_board": 0.0627
     },
     "5": {
      "level": {
@@ -863,7 +917,10 @@
      "three_star_per_board": 0.451,
      "five_two_star_share": 0.2616,
      "items_per_board": 16.526,
-     "four_two_star_share": 0.7217
+     "four_two_star_share": 0.7217,
+     "chosen_per_board": 0.9103,
+     "chosen_four_per_board": 0.3824,
+     "chosen_five_per_board": 0.0421
     },
     "6": {
      "level": {
@@ -890,7 +947,10 @@
      "three_star_per_board": 0.394,
      "five_two_star_share": 0.202,
      "items_per_board": 15.318,
-     "four_two_star_share": 0.6507
+     "four_two_star_share": 0.6507,
+     "chosen_per_board": 0.8777,
+     "chosen_four_per_board": 0.3659,
+     "chosen_five_per_board": 0.0232
     },
     "7": {
      "level": {
@@ -917,7 +977,10 @@
      "three_star_per_board": 0.338,
      "five_two_star_share": 0.1455,
      "items_per_board": 13.756,
-     "four_two_star_share": 0.562
+     "four_two_star_share": 0.562,
+     "chosen_per_board": 0.8335,
+     "chosen_four_per_board": 0.3341,
+     "chosen_five_per_board": 0.0094
     },
     "8": {
      "level": {
@@ -944,7 +1007,10 @@
      "three_star_per_board": 0.272,
      "five_two_star_share": 0.0969,
      "items_per_board": 11.578,
-     "four_two_star_share": 0.4485
+     "four_two_star_share": 0.4485,
+     "chosen_per_board": 0.7614,
+     "chosen_four_per_board": 0.252,
+     "chosen_five_per_board": 0.0021
     }
    },
    "alive": {
@@ -998,7 +1064,10 @@
      "four_two": 0,
      "five": 0,
      "five_two": 0,
-     "items": 13
+     "items": 13,
+     "chosen": 2,
+     "chosen_four": 0,
+     "chosen_five": 0
     },
     "3": {
      "seats": 1926,
@@ -1012,7 +1081,10 @@
      "four_two": 4,
      "five": 1,
      "five_two": 0,
-     "items": 5829
+     "items": 5829,
+     "chosen": 698,
+     "chosen_four": 1,
+     "chosen_five": 0
     },
     "4": {
      "seats": 17113,
@@ -1026,7 +1098,10 @@
      "four_two": 6635,
      "five": 7828,
      "five_two": 291,
-     "items": 144358
+     "items": 144358,
+     "chosen": 11739,
+     "chosen_four": 1672,
+     "chosen_five": 0
     },
     "5": {
      "seats": 162736,
@@ -1040,7 +1115,10 @@
      "four_two": 209207,
      "five": 218929,
      "five_two": 30545,
-     "items": 2215287
+     "items": 2215287,
+     "chosen": 135331,
+     "chosen_four": 53373,
+     "chosen_five": 1374
     },
     "6": {
      "seats": 277482,
@@ -1054,7 +1132,10 @@
      "four_two": 526784,
      "five": 615949,
      "five_two": 249164,
-     "items": 5007641
+     "items": 5007641,
+     "chosen": 262449,
+     "chosen_four": 105328,
+     "chosen_five": 26186
     },
     "7": {
      "seats": 56336,
@@ -1068,7 +1149,10 @@
      "four_two": 114634,
      "five": 161673,
      "five_two": 110578,
-     "items": 1201862
+     "items": 1201862,
+     "chosen": 55414,
+     "chosen_four": 17957,
+     "chosen_five": 10485
     }
    },
    "by_round": {
@@ -1467,7 +1551,10 @@
      "three_star_per_board": 0.685,
      "five_two_star_share": 0.6652,
      "items_per_board": 20.262,
-     "four_two_star_share": 0.8445
+     "four_two_star_share": 0.8445,
+     "chosen_per_board": 0.9833,
+     "chosen_four_per_board": 0.2871,
+     "chosen_five_per_board": 0.2705
     },
     "2": {
      "level": {
@@ -1494,7 +1581,10 @@
      "three_star_per_board": 0.696,
      "five_two_star_share": 0.5612,
      "items_per_board": 19.909,
-     "four_two_star_share": 0.8455
+     "four_two_star_share": 0.8455,
+     "chosen_per_board": 0.9705,
+     "chosen_four_per_board": 0.3133,
+     "chosen_five_per_board": 0.1524
     },
     "3": {
      "level": {
@@ -1521,7 +1611,10 @@
      "three_star_per_board": 0.599,
      "five_two_star_share": 0.4153,
      "items_per_board": 18.384,
-     "four_two_star_share": 0.7991
+     "four_two_star_share": 0.7991,
+     "chosen_per_board": 0.9575,
+     "chosen_four_per_board": 0.3417,
+     "chosen_five_per_board": 0.1056
     },
     "4": {
      "level": {
@@ -1548,7 +1641,10 @@
      "three_star_per_board": 0.516,
      "five_two_star_share": 0.3258,
      "items_per_board": 17.386,
-     "four_two_star_share": 0.7552
+     "four_two_star_share": 0.7552,
+     "chosen_per_board": 0.9361,
+     "chosen_four_per_board": 0.3571,
+     "chosen_five_per_board": 0.0753
     },
     "5": {
      "level": {
@@ -1575,7 +1671,10 @@
      "three_star_per_board": 0.442,
      "five_two_star_share": 0.2633,
      "items_per_board": 16.542,
-     "four_two_star_share": 0.6988
+     "four_two_star_share": 0.6988,
+     "chosen_per_board": 0.9118,
+     "chosen_four_per_board": 0.3604,
+     "chosen_five_per_board": 0.0522
     },
     "6": {
      "level": {
@@ -1602,7 +1701,10 @@
      "three_star_per_board": 0.381,
      "five_two_star_share": 0.2027,
      "items_per_board": 15.321,
-     "four_two_star_share": 0.6171
+     "four_two_star_share": 0.6171,
+     "chosen_per_board": 0.8751,
+     "chosen_four_per_board": 0.3419,
+     "chosen_five_per_board": 0.0285
     },
     "7": {
      "level": {
@@ -1629,7 +1731,10 @@
      "three_star_per_board": 0.317,
      "five_two_star_share": 0.1428,
      "items_per_board": 13.72,
-     "four_two_star_share": 0.525
+     "four_two_star_share": 0.525,
+     "chosen_per_board": 0.8341,
+     "chosen_four_per_board": 0.314,
+     "chosen_five_per_board": 0.0126
     },
     "8": {
      "level": {
@@ -1656,7 +1761,10 @@
      "three_star_per_board": 0.242,
      "five_two_star_share": 0.0954,
      "items_per_board": 11.543,
-     "four_two_star_share": 0.4019
+     "four_two_star_share": 0.4019,
+     "chosen_per_board": 0.7568,
+     "chosen_four_per_board": 0.2314,
+     "chosen_five_per_board": 0.0024
     }
    },
    "alive": {
@@ -1710,7 +1818,10 @@
      "four_two": 0,
      "five": 0,
      "five_two": 0,
-     "items": 0
+     "items": 0,
+     "chosen": 1,
+     "chosen_four": 0,
+     "chosen_five": 0
     },
     "3": {
      "seats": 388,
@@ -1724,7 +1835,10 @@
      "four_two": 0,
      "five": 0,
      "five_two": 0,
-     "items": 1237
+     "items": 1237,
+     "chosen": 159,
+     "chosen_four": 0,
+     "chosen_five": 0
     },
     "4": {
      "seats": 5132,
@@ -1738,7 +1852,10 @@
      "four_two": 1768,
      "five": 2776,
      "five_two": 99,
-     "items": 44624
+     "items": 44624,
+     "chosen": 3563,
+     "chosen_four": 496,
+     "chosen_five": 0
     },
     "5": {
      "seats": 49588,
@@ -1752,7 +1869,10 @@
      "four_two": 58698,
      "five": 74214,
      "five_two": 10281,
-     "items": 674405
+     "items": 674405,
+     "chosen": 41081,
+     "chosen_four": 15572,
+     "chosen_five": 507
     },
     "6": {
      "seats": 82143,
@@ -1766,7 +1886,10 @@
      "four_two": 143758,
      "five": 198661,
      "five_two": 81231,
-     "items": 1482708
+     "items": 1482708,
+     "chosen": 77754,
+     "chosen_four": 28452,
+     "chosen_five": 9114
     },
     "7": {
      "seats": 17084,
@@ -1780,7 +1903,10 @@
      "four_two": 31464,
      "five": 53891,
      "five_two": 37363,
-     "items": 364157
+     "items": 364157,
+     "chosen": 16832,
+     "chosen_four": 4616,
+     "chosen_five": 3873
     }
    },
    "by_round": {
