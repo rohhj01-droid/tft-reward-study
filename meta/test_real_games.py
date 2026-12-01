@@ -83,6 +83,11 @@ def tally_counts_boards_by_the_stage_they_ended_in_test():
                        'four': 2, 'four_two': 1, 'five': 3, 'five_two': 1, 'items': 3}
     assert tally_csv(_csv())['groups']['10.24']['by_place']['1']['items_per_board'] == 3  # 1등 보드: 완성 하나(2) + 조각 하나(1)
     assert st['6']['seats'] == 1 and st['5']['seats'] == 5 and st['5']['units'] == 5 and st['5']['five'] == 0
+    # 탈락한 라운드별 셈(4·5단계, 1등 빼고): 자리, 레벨 8 이상, 레벨 7 이하 자리와 그 자리의 남은 골드 합·30골드 이상 수
+    groups = tally_csv(_csv())['groups']
+    assert groups['10.24']['by_round']['5-3'] == {'seats': 1, 'level_8_up': 1, 'seats_7': 0, 'gold_7': 0, 'rich_7': 0}
+    assert groups['all']['by_round']['5-1'] == {'seats': 6, 'level_8_up': 0, 'seats_7': 6, 'gold_7': 0, 'rich_7': 0}
+    assert set(groups['10.24']['by_round']) == {'5-3', '5-4', '5-5', '5-6', '5-7'}  # 6-1에 끝난 자리와 1등은 세지 않는다
 
 
 def bot_record_uses_the_last_round_it_started_test():

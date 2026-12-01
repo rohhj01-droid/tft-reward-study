@@ -27,7 +27,7 @@
 팔 'nodup' (겹쳐 올리지 않기): 돈 쓰는 규칙은 그대로 두고, 같은 이름의 유닛을 보드에 두 장 올리지 않는다(meta/human_bot.HumanPolicy.undup,
                      audit/fidelity.md 17절).
 팔 'free' (묶인 아이템 풀기): 벤치의 덱 밖 유닛이 아이템을 들고 있으면 판다(meta/human_bot.HumanPolicy.free_holder, audit/fidelity.md 18절).
-팔 이름을 '+'로 이으면(nodup, free만) 함께 켠다. 환경 변수 LESSON_BASE에 그런 이름을 주면 수업 자리가 아닌 자리의 바탕도 그 팔이다
+팔 이름을 '+'로 이으면(nodup, free, low8만) 함께 켠다. 환경 변수 LESSON_BASE에 그런 이름을 주면 수업 자리가 아닌 자리의 바탕도 그 팔이다
 (앞 후보를 켠 위에서 다음 후보를 잴 때 쓴다).
 팔 'none' (대조): 양쪽 모두 교과서다. 같은 시드에서 자리 뽑기만으로 생기는 차를 잰다.
 
@@ -63,7 +63,7 @@ SEED_SPEND = 740000  # 다른 구간(100000, 700000, 710000, 720000, 730000, 800
 BOOT, BOOT_SEED = 1000, 0
 LATE = {b['name'] for b in BOARDS if late_deck(b, KNOBS)}
 SLOW = {b['name'] for b in BOARDS if b['slow']}
-USE = {'nodup': 'no_dup', 'free': 'free_items'}  # 「가진 것을 다 쓰게 하기」 팔 이름 -> 교과서 손잡이. '+'로 이어 함께 켠다
+USE = {'nodup': 'no_dup', 'free': 'free_items', 'low8': 'low_eight'}  # 규칙 후보의 팔 이름 -> 교과서 손잡이. '+'로 이어 함께 켠다
 BASE = os.environ.get('LESSON_BASE') or None  # 수업 자리가 아닌 자리의 바탕 팔(없으면 교과서 그대로). 일꾼이 물려받는다
 MADE = []  # 이 판에서 만든 정책(자리 순서). lesson_game이 판마다 비운다
 
@@ -256,7 +256,7 @@ def line(res):
 def parse(argv=None):
     """명령줄 인자. --arm none은 양쪽 모두 교과서인 대조 실행이다(자리 뽑기 흔들림을 잰다)."""
     ap = argparse.ArgumentParser()
-    ap.add_argument('--arm', choices=(*ARMS, *LATE_ARMS, *NINE_ARMS, 'lv5', 'hp3', 'nodup', 'free', 'nodup+free', 'none'), required=True)
+    ap.add_argument('--arm', choices=(*ARMS, *LATE_ARMS, *NINE_ARMS, 'lv5', 'hp3', 'nodup', 'free', 'nodup+free', 'nodup+free+low8', 'none'), required=True)
     ap.add_argument('--everyone', action='store_true', help='여덟 자리 모두 이 팔이다')
     ap.add_argument('--group', choices=('deck15', 'deck18'), default='deck18')
     ap.add_argument('--games', type=int, default=400)

@@ -20,7 +20,7 @@ from meta.decks_1024 import CHAMPION_TRAITS
 from meta.human_five import (FIVE_COSTS, active_of, board_units, family_buy, family_in, family_short, pick_five,
                              swap_out, trait_table)
 from meta.human_items import item_action, transfer_action
-from meta.human_macro import (action, carry3, early_mode, fast_start, late_hp, late_plan, nine_plan, plan, spend_plan, stable, stay_level,
+from meta.human_macro import (action, carry3, early_mode, fast_start, late_hp, late_plan, low_eight_plan, nine_plan, plan, spend_plan, stable, stay_level,
                               strong, top_carry2)
 from meta.lobby import BOARDS, DeckPolicy
 
@@ -57,6 +57,8 @@ KNOBS = {'win_threshold': 2, 'lose_hp': 50, 'keep': 50, 'floor_41': 20, 'floor_4
          'no_dup': False,
          # 벤치의 덱 밖 유닛에 묶인 아이템을 풀어 쓰는 규칙 후보(HumanPolicy.free_holder, audit/fidelity.md 18절)
          'free_items': False,
+         # 체력이 낮을 때 레벨 7에서 굴리지 않고 레벨 8을 먼저 찍는 규칙 후보(meta/human_macro.low_eight_plan, audit/fidelity.md 19절)
+         'low_eight': False,
          **textbook_knobs(os.environ.get('TEXTBOOK', ''))}
 
 
@@ -402,10 +404,12 @@ class HumanPolicy(DeckPolicy):
         # 5단계 레벨 8이면 안정 여부와 상관없이 50 넘는 몫으로 9로 간다(유저 결정 2026-10-09). 9가 되면 넘는 몫은 리롤
         exp_first = bool(self.knobs['xp_to_9']) and round_stage(game_round) >= 5 and player.level == 8
         numbers = target, floor, exp_first
+        need = lambda: player.level_costs[player.level] - player.exp if player.level < player.max_level else 0
         if self.knobs['spend'] and board:
-            need = player.level_costs[player.level] - player.exp if player.level < player.max_level else 0
-            numbers = spend_plan(numbers, self.knobs['spend'], game_round, player.level, player.gold, need,
+            numbers = spend_plan(numbers, self.knobs['spend'], game_round, player.level, player.gold, need(),
                                  hp, steady, slow, self.knobs)
+        if self.knobs['low_eight']:
+            numbers = low_eight_plan(numbers, game_round, player.level, player.gold, need(), hp, slow, self.knobs)
         if late and board:
             numbers = late_plan(numbers, late, game_round, hp, strong(player, board, self.knobs), slow, self.knobs)
         nine = self.knobs['nine']

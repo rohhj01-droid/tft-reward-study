@@ -118,6 +118,18 @@ def spend_plan(base, arm, slot, level, gold, need, hp, steady, slow, k):
     return target, next(f for h, f in floors if hp >= h), False
 
 
+def low_eight_plan(base, slot, level, gold, need, hp, slow, k):
+    """손잡이 low_eight(audit/fidelity.md 19절): 보통 덱이 4-2부터 레벨 7이고 체력이 낮을 때(hp_low 아래) 레벨 8을 먼저 본다.
+    지금 골드로 8에 닿으면 올리고(그 뒤는 교과서대로 굴린다), 못 닿으면 경험치를 사지 않는다. 그때 체력이 hp_all_in 이상이면
+    굴리지도 않고 모으고, 그 아래면 교과서대로 다 굴린다. need는 레벨 8까지 모자란 경험치다."""
+    target, floor, exp_first = base
+    if slow or slot <= FIRST_41 or level != 7 or hp >= k['hp_low']:
+        return base
+    if gold >= 4 * math.ceil(need / 4):
+        return 8, floor, exp_first
+    return level, (None if hp >= k['hp_all_in'] else floor), exp_first
+
+
 def strong(player, board, k):
     """보드가 센가: 4코스트 이하 캐리가 모두 2성이거나(stable), 보드의 2성 이상 유닛이 손잡이 값(6)명 이상이다."""
     twos = sum(1 for row in player.board for u in row if u and u.stars >= 2)

@@ -31,6 +31,7 @@ ALIVE = {'5-1': 26, '5-5': 30, '6-1': 33, '6-5': 37, '7-1': 40}
 FIRST_ROUND = 19  # 4-1. 1등이 이보다 먼저 끝난 판은 다시 하기로 본다
 GROUPS = {'all': None, '10.23-10.25': {'10.23', '10.24', '10.25'}, '10.24': {'10.24'}}
 STAGE_KEYS = ('seats', 'level_8_up', 'level_9', 'gold', 'boards', 'units', 'three', 'four', 'four_two', 'five', 'five_two', 'items')  # 끝난 단계별 셈(by_stage)
+ROUND_KEYS = ('seats', 'level_8_up', 'seats_7', 'gold_7', 'rich_7')  # 탈락한 라운드별 셈(by_round). rich_7은 레벨 7 이하이고 30골드 이상
 ITEMS = re.compile(r"'items': \[([^\]]*)\]")
 UNIT = re.compile(r"'(\w+)': \{'items': \[[^\]]*\], 'stars': (\d)\}")
 TRAIT = re.compile(r"'(\w+)': (\d+)")
@@ -100,6 +101,7 @@ class Tally:
         self.board = defaultdict(Counter)
         self.level_board = defaultdict(Counter)  # (묶음, 끝 레벨) -> 보드·5코스트·2성 5코스트 수
         self.stage_board = defaultdict(Counter)  # 끝난 단계 -> 자리·레벨·보드 셈(STAGE_KEYS)
+        self.round_out = defaultdict(Counter)  # 탈락한 라운드(4·5단계, 1등 빼고) -> 자리·레벨 8 이상·레벨 7 이하의 남은 골드(ROUND_KEYS)
         self.all_level, self.alive, self.stage, self.stage9, self.place_level = Counter(), Counter(), Counter(), Counter(), defaultdict(list)
         self.families = defaultdict(lambda: defaultdict(list))
         self.seats = 0
@@ -116,6 +118,9 @@ class Tally:
         self.stage[stage] += 1
         self.stage9[stage] += lv >= 9
         self.stage_board[stage].update(seats=1, level_8_up=int(lv >= 8), level_9=int(lv >= 9), gold=s.get('gold') or 0)
+        if p > 1 and stage in (4, 5):
+            gold = s.get('gold') or 0
+            self.round_out[r].update(seats=1, level_8_up=int(lv >= 8), seats_7=int(lv < 8), gold_7=gold * (lv < 8), rich_7=int(lv < 8 and gold >= 30))
         if s.get('gold') is not None:
             self.gold[p][s['gold']] += 1
             self.seconds[p][int(s['seconds'])] += 1
@@ -163,7 +168,8 @@ class Tally:
                'ended_in_stage': {str(st): {'share': round(self.stage[st] / self.seats, 4), 'level_9': round(self.stage9[st] / self.stage[st], 4)}
                                   for st in sorted(self.stage)},
                'mean_place_by_level': {str(lv): round(statistics.mean(v), 3) for lv, v in sorted(self.place_level.items()) if lv >= 7},
-               'by_stage': {str(st): {k: c[k] for k in STAGE_KEYS} for st, c in sorted(self.stage_board.items())}}
+               'by_stage': {str(st): {k: c[k] for k in STAGE_KEYS} for st, c in sorted(self.stage_board.items())},
+               'by_round': {round_name(r): {k: c[k] for k in ROUND_KEYS} for r, c in sorted(self.round_out.items())}}
         if self.level_board:  # 끝 레벨마다(audit/fidelity_nine.by_level과 같은 칸)
             out['by_level'] = {g: {lv: {k: self.level_board[g, lv][k] for k in ('boards', 'five', 'five_two')} for lv in ('<=7', '8', '9')} for g in ('all', '1')}
         if self.families:

@@ -22,6 +22,7 @@ from meta.play_stats import family
 from meta.real_games import STAGE_KEYS, slot_round
 from Simulator.item_stats import basic_items, item_builds
 from Simulator.stats import COST
+from meta.real_games import round_name, slot_round
 
 STAGES = (4, 5, 6, 7)
 # 읽기 (가)의 값: (이름, 셈에서 값 내기, 「갈라졌다」의 크기). 순서가 게임에서 정해지는 순서다
@@ -156,6 +157,11 @@ def moved(base, new):
     out['boards_with_dup'] = {'base': base['b']['per_board']['all']['boards_with_dup'], 'new': dup,
                               'verdict': '대부분 없앴다' if dup < 0.15 else '일부만 없앴다' if dup <= 0.35 else '거의 못 없앴다'}
     out['items'] = {'base': base.get('items'), 'new': new.get('items')}
+    if 'out_rounds' in base and 'out_rounds' in new:  # 19절: 탈락한 라운드별 레벨 8 몫과 4단계 레벨 7 이하 탈락 자리의 남은 골드
+        b8, n8 = base['out_rounds']['level_8_up'], new['out_rounds']['level_8_up']
+        out['out_rounds'] = {name: cell(b8[name], n8[name]) for name in b8 if name in n8}
+        out['stage4_level7'] = {'real': base['out_rounds']['stage4_level7']['real'], 'base': base['out_rounds']['stage4_level7']['sim'],
+                                'new': new['out_rounds']['stage4_level7']['sim']}
     return out
 
 
@@ -167,6 +173,29 @@ def ab(arm, none):
     r['verdict'] = '세진다' if r['diff'] > 2 * r['se'] else '약해진다' if r['diff'] < -2 * r['se'] else '구별되지 않는다'
     r['raw'] = {'arm': [arm['diff'], arm['se']], 'none': [none['diff'], none['se']]}
     return r
+
+
+def out_rounds(finals, real):
+    """19절: 탈락한 라운드(4·5단계, 1등 빼고)마다 그때 레벨 8 이상이던 자리의 몫. 표준오차는 이항이다(분모는 그 라운드에 탈락한 자리 수).
+    stage4_level7은 4단계에 레벨 7 이하로 탈락한 자리의 남은 골드 평균(gold)과 30골드 이상 몫(rich)이다."""
+    rows = defaultdict(Counter)
+    for g in finals:
+        for s in g['seats']:
+            if s['place'] > 1 and stage_of(s['last_slot']) in (4, 5):
+                low = s['level'] < 8
+                rows[round_name(slot_round(s['last_slot']))].update(seats=1, level_8_up=int(not low), seats_7=int(low), gold_7=s['gold'] * low,
+                                                                    rich_7=int(low and s['gold'] >= 30))
+
+    def cell(c, r):
+        share = c['level_8_up'] / c['seats']
+        return {'real': round(r['level_8_up'] / r['seats'], 4), 'sim': round(share, 4), 'se': round((share * (1 - share) / c['seats']) ** 0.5, 4), 'seats': c['seats']}
+
+    def low7(by):
+        cs = [c for name, c in by.items() if name.startswith('4-')]
+        n = sum(c['seats_7'] for c in cs)
+        return {'seats': n, 'gold': round(sum(c['gold_7'] for c in cs) / max(1, n), 2), 'rich': round(sum(c['rich_7'] for c in cs) / max(1, n), 4)}
+    return {'level_8_up': {name: cell(c, real['by_round'][name]) for name, c in sorted(rows.items()) if name in real['by_round']},
+            'stage4_level7': {'real': low7(real['by_round']), 'sim': low7(rows)}}
 
 
 def copies(s):
@@ -263,7 +292,7 @@ if __name__ == '__main__':
     res = {'kind': 'process_read', 'arm': head.get('arm'), 'games': len(finals), 'against': head.get('against'),
            'fights_not_matching_hp': len(head['fights_not_matching_hp']),
            'a': reading_a(finals, real), 'b': reading_b(finals), 'c': reading_c(finals, builds), 'd': reading_d(finals, builds),
-           'items': items(finals), 'real_families_mean_place': {f: v['all']['mean_place'] for f, v in real['families'].items()}}
+           'items': items(finals), 'out_rounds': out_rounds(finals, real), 'real_families_mean_place': {f: v['all']['mean_place'] for f, v in real['families'].items()}}
     with open(a.out, 'w', encoding='utf-8') as f:
         json.dump(res, f, ensure_ascii=False, indent=1)
     print(json.dumps({k: res[k] for k in ('arm', 'games', 'against', 'fights_not_matching_hp')}, ensure_ascii=False))

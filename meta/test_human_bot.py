@@ -1063,6 +1063,36 @@ def no_dup_fills_an_empty_slot_with_a_fresh_unit_test():
     assert on(p, shop, 12, OPEN).startswith('5_28_')  # 새 이름이 없으면 빈자리를 그대로 채운다
 
 
+def low_eight_knob_saves_for_level_8_at_low_health_test():
+    """손잡이 low_eight(audit/fidelity.md 19절): 보통 덱이 4-2부터 레벨 7이고 체력이 40 아래일 때 레벨 8을 먼저 본다. 지금 골드로 8에
+    닿으면 올리고, 못 닿으면 경험치를 사지 않는다. 그때 체력이 20 이상이면 굴리지도 않고 모으고, 20 아래면 교과서대로 다 굴린다.
+    체력 40 이상, 4-1까지, 레벨 8부터, 느린 리롤 덱은 교과서 그대로다. 손잡이를 끄면(기본) 교과서 그대로다."""
+    from meta.human_bot import KNOBS, HumanPolicy
+    from meta.human_macro import low_eight_plan
+
+    def numbers(slot, level, gold, hp, exp=0, **knobs):
+        p = item_player([Unit(name='garen', stars=2, items=[])], [])
+        p.level, p.gold, p.health, p.exp, p.max_level = level, gold, hp, exp, 9
+        p.level_costs = [0, 2, 2, 6, 10, 20, 36, 56, 80, 100]
+        policy = HumanPolicy(None, SHARPSHOOTERS, [], random.Random(0), knobs)
+        policy.mode = 'win'
+        return policy.macro_plan(p, slot)
+
+    on = {'low_eight': True}
+    assert KNOBS['low_eight'] is False
+    assert numbers(16, 7, 33, 35) == (7, 10, False)            # 교과서: 4-2, 체력 35면 레벨 7에서 10골드까지 굴린다
+    assert numbers(16, 7, 33, 35, **on) == (7, None, False)    # 켜면 굴리지 않고 모은다(56이 모자란데 33골드)
+    assert numbers(18, 7, 26, 27) == (8, 10, False)            # 교과서: 4-5, 닿지 못해도 경험치를 산다
+    assert numbers(18, 7, 26, 27, **on) == (7, None, False)    # 켜면 사지 않고 모은다
+    assert numbers(18, 7, 26, 27, exp=32, **on) == (8, 10, False)   # 24가 모자라고 26골드: 닿으니 올리고, 그 뒤는 10골드까지 굴린다
+    assert numbers(16, 7, 60, 35, **on) == (8, 10, False)      # 4-2라도 닿으면 올린다
+    assert numbers(18, 7, 26, 15, **on) == (7, 0, False)       # 체력 20 아래에 못 닿으면 다 굴린다
+    assert numbers(18, 7, 60, 15, **on) == (8, 0, False)       # 체력 20 아래라도 닿으면 올리고 다 굴린다
+    for case in ((18, 7, 26, 45), (15, 7, 26, 35), (19, 8, 26, 35), (10, 5, 10, 35)):   # 체력 40 이상, 4-1, 레벨 8, 3단계
+        assert numbers(*case, **on) == numbers(*case)
+    assert low_eight_plan((8, 10, False), 18, 7, 26, 56, 27, True, KNOBS) == (8, 10, False)   # 느린 리롤 덱은 그대로
+
+
 def free_items_sells_benched_off_deck_item_holder_test():
     """손잡이 free_items(audit/fidelity.md 18절): 벤치의 덱 밖 유닛이 아이템을 들고 있으면 판다(아이템이 아이템 칸으로 돌아온다).
     덱 유닛, 선택받은 자, 아이템이 없는 유닛은 두고, 아이템 칸에 자리가 모자라면 팔지 않는다. 손잡이를 끄면(기본) 아무것도 하지 않는다."""
