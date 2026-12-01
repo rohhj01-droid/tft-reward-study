@@ -1118,6 +1118,78 @@ def free_items_sells_benched_off_deck_item_holder_test():
     assert HumanPolicy(p.default_agent, SHARPSHOOTERS, [], random.Random(0), knobs={'free_items': True})(p, shop, 22, OPEN) == '4_28'
 
 
+def early_chosen_buys_an_off_deck_chosen_only_when_the_board_gets_stronger_test():
+    """손잡이 early_chosen(audit/fidelity.md 20절): 선택받은 자가 없고 4-1 전이면 상점의 선택받은 자를 덱 밖이어도 산다. 다만 지금 보드가
+    세질 때만이다(빈자리가 있거나, 보드 유닛 하나와 바꾸면 보드 점수가 오를 때). 덱을 정하기 전에는 1코스트도 산다. 손잡이를 끄면
+    (기본) 덱 유닛의 것만 사고, 덱을 정하기 전에는 2코스트부터만 산다."""
+    from meta.human_bot import KNOBS, HumanPolicy
+    from meta.human_deck import SPREAD
+    assert KNOBS['early_chosen'] is False
+
+    def policy(on=True, slot=9, board=SHARPSHOOTERS):
+        pol = HumanPolicy(None, board, [], random.Random(0), knobs={'early_chosen': on})
+        pol.last_round = slot
+        return pol
+    shop = ['fiora', 'vi_brawler_c', 'fiora', 'fiora', 'fiora']
+    p = full_board(SHOOTERS4, bench_names=())  # 1성 넷으로 꽉 찬 보드(값 1, 1, 2, 3)
+    p.gold = 6
+    assert policy(on=False).buy(p, shop, OPEN) is None  # 끄면 덱 밖 선택받은 자는 사지 않는다
+    assert policy().buy(p, shop, OPEN) == '3_1'  # 바이 2성(값 6)이 1성 1코스트(값 1)보다 세다
+    p.gold = 5
+    assert policy().buy(p, shop, OPEN) is None  # 6골드가 없다
+    p.gold, p.chosen = 6, 'dusk'
+    assert policy().buy(p, shop, OPEN) is None  # 이미 선택받은 자를 들고 있다
+    p.chosen = False
+    assert policy(slot=15).buy(p, shop, OPEN) is None  # 4-1부터는 덱 유닛의 것만 산다
+    weak = ['fiora', 'fiora_duelist_c', 'fiora', 'fiora', 'fiora']
+    assert policy().buy(p, weak, OPEN) is None  # 피오라 2성(값 3)은 1성 명사수(값 1)와 바꿔도 명사수 넷이 깨져 점수가 안 오른다
+    p.max_units += 1
+    assert policy().buy(p, weak, OPEN) == '3_1'  # 빈자리가 있으면 올리기만 해도 세진다
+    q = item_player(plain(['fiora']), [])  # 덱을 정하기 전(1단계)
+    q.chosen, q.gold, q.level, q.num_units_in_play, q.max_units = False, 3, 2, 1, 2
+    rare = min(SPREAD, key=SPREAD.get)
+    first = ['garen_vanguard_c', rare, rare, rare, rare]
+    assert policy(slot=1, board=None).buy(q, first, OPEN) == '3_0'
+    assert policy(on=False, slot=1, board=None).buy(q, first, OPEN) is None
+    r = deck_player(['jhin', 'vayne', 'teemo'], [], gold=6)  # 진짜 플레이어로 정책 전체를 부른다
+    shop = ['vi_brawler_c', 'fiora', 'fiora', 'fiora', 'fiora']
+    assert HumanPolicy(r.default_agent, SHARPSHOOTERS, [], random.Random(0), knobs={'early_chosen': True})(r, shop, 9, OPEN) == '3_0'
+    assert HumanPolicy(r.default_agent, SHARPSHOOTERS, [], random.Random(0))(r, shop, 9, OPEN) != '3_0'
+
+
+def early_chosen_fields_keeps_and_releases_the_guest_test():
+    """손잡이 early_chosen(audit/fidelity.md 20절): 4-1 전에는 벤치의 덱 밖 선택받은 자를 보드 점수가 가장 오르는 유닛과 바꿔 올리고
+    (빈자리가 있으면 거기에), 원하는 유닛으로 쳐서 덱 유닛이 밀어내지 않는다. 보드에 있는 동안은 팔지 않고, 벤치에 있는데 올려도
+    세지지 않으면 판다. 4-1부터는 올리지 않고, 벤치로 내려오면 판다. 손잡이를 끄면(기본) 덱 밖 선택받은 자를 지금처럼 바로 판다."""
+    from meta.human_bot import HumanPolicy
+
+    def policy(on=True, slot=9, agent=None):
+        pol = HumanPolicy(agent, None, [], random.Random(0), knobs={'early_chosen': on})
+        pol.set_board(SHARPSHOOTERS)
+        pol.last_round = slot
+        return pol
+
+    def held(name, trait):
+        p = full_board(SHOOTERS4, bench_names=(name,))
+        p.bench[0].stars, p.bench[0].chosen, p.chosen = 2, trait, trait
+        return p
+    p = held('vi', 'brawler')
+    assert policy().host(p) == '5_0_28'  # 값이 가장 작은 니달리(칸 0)와 바꾼다
+    assert 'vi' in policy().wanted(p) and 'vi' not in policy(slot=15).wanted(p) and 'vi' not in policy(on=False).wanted(p)
+    assert policy(slot=15).host(p) is None  # 4-1부터는 올리지 않는다
+    assert policy(slot=15).sell_chosen(p) == '4_28'  # 벤치의 덱 밖 선택받은 자는 판다
+    weak = held('fiora', 'duelist')
+    assert policy().host(weak) is None and policy().sell_chosen(weak) == '4_28'  # 올려도 세지지 않으면 판다
+    on_board = full_board(SHOOTERS4 + ['vi'], bench_names=(), chosen=('vi',))
+    on_board.chosen = 'warlord'
+    assert policy().sell_chosen(on_board) is None and policy(slot=15).sell_chosen(on_board) is None  # 보드에 있으면 둔다
+    assert policy(on=False).sell_chosen(on_board) == f'4_{4 * 4}'  # 끄면 지금처럼 바로 판다
+    r = deck_player(['jhin', 'vayne', 'teemo'], ['vi'], gold=0)  # 빈자리가 있으면 거기에 올린다
+    r.max_units += 1
+    r.bench[0].chosen = r.chosen = 'brawler'
+    assert policy(agent=r.default_agent).host(r).startswith('5_28_')
+
+
 if __name__ == '__main__':
     for name, test in list(globals().items()):
         if name.endswith('_test'):

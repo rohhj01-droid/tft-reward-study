@@ -168,6 +168,11 @@ def moved(base, new):
         out['out_rounds'] = {name: cell(b8[name], n8[name]) for name in b8 if name in n8}
         out['stage4_level7'] = {'real': base['out_rounds']['stage4_level7']['real'], 'base': base['out_rounds']['stage4_level7']['sim'],
                                 'new': new['out_rounds']['stage4_level7']['sim']}
+        if 'chosen' in base['out_rounds'] and 'chosen' in new['out_rounds']:  # 20절: 탈락한 라운드별로 선택받은 자를 든 몫
+            bc, nc = base['out_rounds']['chosen'], new['out_rounds']['chosen']
+            out['out_rounds_chosen'] = {name: cell(bc[name], nc[name]) for name in bc if name in nc}
+    if 'chosen' in base and 'chosen' in new:
+        out['chosen'] = {'base': base['chosen'], 'new': new['chosen']}
     return out
 
 
@@ -190,18 +195,39 @@ def out_rounds(finals, real):
             if s['place'] > 1 and stage_of(s['last_slot']) in (4, 5):
                 low = s['level'] < 8
                 rows[round_name(slot_round(s['last_slot']))].update(seats=1, level_8_up=int(not low), seats_7=int(low), gold_7=s['gold'] * low,
-                                                                    rich_7=int(low and s['gold'] >= 30))
+                                                                    rich_7=int(low and s['gold'] >= 30), chosen=int(any(u[4] for u in s['units'])))
 
-    def cell(c, r):
-        share = c['level_8_up'] / c['seats']
-        return {'real': round(r['level_8_up'] / r['seats'], 4), 'sim': round(share, 4), 'se': round((share * (1 - share) / c['seats']) ** 0.5, 4), 'seats': c['seats']}
+    def cell(c, r, key='level_8_up'):
+        share = c[key] / c['seats']
+        return {'real': round(r[key] / r['seats'], 4), 'sim': round(share, 4), 'se': round((share * (1 - share) / c['seats']) ** 0.5, 4), 'seats': c['seats']}
 
     def low7(by):
         cs = [c for name, c in by.items() if name.startswith('4-')]
         n = sum(c['seats_7'] for c in cs)
         return {'seats': n, 'gold': round(sum(c['gold_7'] for c in cs) / max(1, n), 2), 'rich': round(sum(c['rich_7'] for c in cs) / max(1, n), 4)}
     return {'level_8_up': {name: cell(c, real['by_round'][name]) for name, c in sorted(rows.items()) if name in real['by_round']},
+            # 20절: 탈락한 라운드마다 그때 선택받은 자를 보드에 두었던 자리의 몫
+            'chosen': {name: cell(c, real['by_round'][name], 'chosen') for name, c in sorted(rows.items()) if name in real['by_round']},
             'stage4_level7': {'real': low7(real['by_round']), 'sim': low7(rows)}}
+
+
+def chosen_process(builds):
+    """20절(봇만): 대전 때 선택받은 자를 든 자리의 몫(hold는 보드나 벤치, on_board는 보드. 단계별), 처음 산 단계의 몫(끝까지 안 산
+    자리는 'never'), 자리당 판 선택받은 자 수."""
+    hold, first, sold, seats = defaultdict(Counter), Counter(), 0, 0
+    for g in builds:
+        for f in g['fights']:
+            for i in ((0,) if f['ghost'] else (0, 1)):
+                s = f['board'][i]
+                hold[stage_of(f['round'])].update(sides=1, hold=int(any(u[4] for u in s['units'] + s['bench'])), on_board=int(any(u[4] for u in s['units'])))
+        for seat in g['rounds']:
+            seats += 1
+            got = [x['slot'] for x in seat if any(b.endswith('_c') for b in x['bought'])]
+            first[str(stage_of(got[0])) if got else 'never'] += 1
+            sold += sum(1 for x in seat for u in x['sold'] if u[2])
+    return {'hold_by_stage': {str(st): {'sides': c['sides'], 'hold': round(c['hold'] / c['sides'], 4), 'on_board': round(c['on_board'] / c['sides'], 4)}
+                              for st, c in sorted(hold.items())},
+            'first_bought': {k: round(v / seats, 4) for k, v in sorted(first.items())}, 'sold_per_seat': round(sold / seats, 3)}
 
 
 def copies(s):
@@ -298,7 +324,7 @@ if __name__ == '__main__':
     res = {'kind': 'process_read', 'arm': head.get('arm'), 'games': len(finals), 'against': head.get('against'),
            'fights_not_matching_hp': len(head['fights_not_matching_hp']),
            'a': reading_a(finals, real), 'b': reading_b(finals), 'c': reading_c(finals, builds), 'd': reading_d(finals, builds),
-           'items': items(finals), 'out_rounds': out_rounds(finals, real), 'real_families_mean_place': {f: v['all']['mean_place'] for f, v in real['families'].items()}}
+           'items': items(finals), 'out_rounds': out_rounds(finals, real), 'chosen': chosen_process(builds), 'real_families_mean_place': {f: v['all']['mean_place'] for f, v in real['families'].items()}}
     with open(a.out, 'w', encoding='utf-8') as f:
         json.dump(res, f, ensure_ascii=False, indent=1)
     print(json.dumps({k: res[k] for k in ('arm', 'games', 'against', 'fights_not_matching_hp')}, ensure_ascii=False))

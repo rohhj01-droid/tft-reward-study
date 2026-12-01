@@ -29,7 +29,7 @@ def _csv():
     a = _match('10.24', 'MATCHSECRET-A', [
         (9, 3, 40, _units(('Yone', 2), ('Kayn', 1), ('Riven', 2), ('Shen', 1), items=(99, 5)), dusk, 'Riven'),
         (8, 0, 40, _units(('Yone', 1)), "{'Warlord': 6}", 'Kayn')] +
-        [(8, 0, 33 - k, _units(('Jinx', 2)), '{}') for k in range(6)])
+        [(8, 0, 33 - k, _units(('Jinx', 2)), '{}', *(['Jinx'] if k == 2 else [])) for k in range(6)])  # 5-6에 끝난 자리만 선택받은 자를 듦
     b = _match('10.19', 'MATCHSECRET-B', [
         (8, 10, 37, _units(('Zilean', 2)), dusk),
         (8, 0, 37, _units(('Jinx', 2)), '{}')] +
@@ -88,8 +88,9 @@ def tally_counts_boards_by_the_stage_they_ended_in_test():
     assert st['6']['seats'] == 1 and st['5']['seats'] == 5 and st['5']['units'] == 5 and st['5']['five'] == 0
     # 탈락한 라운드별 셈(4·5단계, 1등 빼고): 자리, 레벨 8 이상, 레벨 7 이하 자리와 그 자리의 남은 골드 합·30골드 이상 수
     groups = tally_csv(_csv())['groups']
-    assert groups['10.24']['by_round']['5-3'] == {'seats': 1, 'level_8_up': 1, 'seats_7': 0, 'gold_7': 0, 'rich_7': 0}
-    assert groups['all']['by_round']['5-1'] == {'seats': 6, 'level_8_up': 0, 'seats_7': 6, 'gold_7': 0, 'rich_7': 0}
+    assert groups['10.24']['by_round']['5-3'] == {'seats': 1, 'level_8_up': 1, 'seats_7': 0, 'gold_7': 0, 'rich_7': 0, 'chosen': 0}
+    assert groups['all']['by_round']['5-1'] == {'seats': 6, 'level_8_up': 0, 'seats_7': 6, 'gold_7': 0, 'rich_7': 0, 'chosen': 0}
+    assert groups['10.24']['by_round']['5-6']['chosen'] == 1 and st['5']['chosen'] == 1  # 탈락한 라운드별로도 선택받은 자를 든 자리를 센다
     assert set(groups['10.24']['by_round']) == {'5-3', '5-4', '5-5', '5-6', '5-7'}  # 6-1에 끝난 자리와 1등은 세지 않는다
 
 

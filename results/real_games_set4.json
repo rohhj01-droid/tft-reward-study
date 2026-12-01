@@ -407,98 +407,112 @@
      "level_8_up": 15,
      "seats_7": 766,
      "gold_7": 34291,
-     "rich_7": 356
+     "rich_7": 356,
+     "chosen": 352
     },
     "4-2": {
      "seats": 1940,
      "level_8_up": 77,
      "seats_7": 1863,
      "gold_7": 46112,
-     "rich_7": 485
+     "rich_7": 485,
+     "chosen": 1147
     },
     "4-3": {
      "seats": 3609,
      "level_8_up": 313,
      "seats_7": 3296,
      "gold_7": 60434,
-     "rich_7": 680
+     "rich_7": 680,
+     "chosen": 2328
     },
     "4-4": {
      "seats": 192,
      "level_8_up": 9,
      "seats_7": 183,
      "gold_7": 2568,
-     "rich_7": 38
+     "rich_7": 38,
+     "chosen": 132
     },
     "4-5": {
      "seats": 5587,
      "level_8_up": 1082,
      "seats_7": 4505,
      "gold_7": 77198,
-     "rich_7": 923
+     "rich_7": 923,
+     "chosen": 3809
     },
     "4-6": {
      "seats": 9435,
      "level_8_up": 2453,
      "seats_7": 6982,
      "gold_7": 103444,
-     "rich_7": 1386
+     "rich_7": 1386,
+     "chosen": 6675
     },
     "4-7": {
      "seats": 147,
      "level_8_up": 14,
      "seats_7": 133,
      "gold_7": 7711,
-     "rich_7": 58
+     "rich_7": 58,
+     "chosen": 86
     },
     "5-1": {
      "seats": 21249,
      "level_8_up": 9923,
      "seats_7": 11326,
      "gold_7": 149410,
-     "rich_7": 1984
+     "rich_7": 1984,
+     "chosen": 15468
     },
     "5-2": {
      "seats": 36134,
      "level_8_up": 21400,
      "seats_7": 14734,
      "gold_7": 136814,
-     "rich_7": 1672
+     "rich_7": 1672,
+     "chosen": 27800
     },
     "5-3": {
      "seats": 50137,
      "level_8_up": 34008,
      "seats_7": 16129,
      "gold_7": 147163,
-     "rich_7": 1847
+     "rich_7": 1847,
+     "chosen": 40362
     },
     "5-4": {
      "seats": 108,
      "level_8_up": 55,
      "seats_7": 53,
      "gold_7": 740,
-     "rich_7": 8
+     "rich_7": 8,
+     "chosen": 87
     },
     "5-5": {
      "seats": 58941,
      "level_8_up": 45431,
      "seats_7": 13510,
      "gold_7": 115639,
-     "rich_7": 1202
+     "rich_7": 1202,
+     "chosen": 49167
     },
     "5-6": {
      "seats": 64253,
      "level_8_up": 53155,
      "seats_7": 11098,
      "gold_7": 103156,
-     "rich_7": 1208
+     "rich_7": 1208,
+     "chosen": 55397
     },
     "5-7": {
      "seats": 68,
      "level_8_up": 51,
      "seats_7": 17,
      "gold_7": 1091,
-     "rich_7": 7
+     "rich_7": 7,
+     "chosen": 59
     }
    },
    "by_level": {
@@ -1161,98 +1175,112 @@
      "level_8_up": 13,
      "seats_7": 624,
      "gold_7": 28558,
-     "rich_7": 298
+     "rich_7": 298,
+     "chosen": 297
     },
     "4-2": {
      "seats": 1591,
      "level_8_up": 74,
      "seats_7": 1517,
      "gold_7": 37872,
-     "rich_7": 403
+     "rich_7": 403,
+     "chosen": 980
     },
     "4-3": {
      "seats": 2858,
      "level_8_up": 283,
      "seats_7": 2575,
      "gold_7": 48350,
-     "rich_7": 558
+     "rich_7": 558,
+     "chosen": 1898
     },
     "4-4": {
      "seats": 139,
      "level_8_up": 8,
      "seats_7": 131,
      "gold_7": 1980,
-     "rich_7": 29
+     "rich_7": 29,
+     "chosen": 101
     },
     "4-5": {
      "seats": 4359,
      "level_8_up": 981,
      "seats_7": 3378,
      "gold_7": 59611,
-     "rich_7": 727
+     "rich_7": 727,
+     "chosen": 3035
     },
     "4-6": {
      "seats": 7400,
      "level_8_up": 2240,
      "seats_7": 5160,
      "gold_7": 81206,
-     "rich_7": 1116
+     "rich_7": 1116,
+     "chosen": 5353
     },
     "4-7": {
      "seats": 120,
      "level_8_up": 14,
      "seats_7": 106,
      "gold_7": 6708,
-     "rich_7": 49
+     "rich_7": 49,
+     "chosen": 71
     },
     "5-1": {
      "seats": 15744,
      "level_8_up": 8361,
      "seats_7": 7383,
      "gold_7": 101570,
-     "rich_7": 1373
+     "rich_7": 1373,
+     "chosen": 11607
     },
     "5-2": {
      "seats": 25984,
      "level_8_up": 16958,
      "seats_7": 9026,
      "gold_7": 87992,
-     "rich_7": 1091
+     "rich_7": 1091,
+     "chosen": 20303
     },
     "5-3": {
      "seats": 35351,
      "level_8_up": 25893,
      "seats_7": 9458,
      "gold_7": 89893,
-     "rich_7": 1138
+     "rich_7": 1138,
+     "chosen": 29015
     },
     "5-4": {
      "seats": 78,
      "level_8_up": 47,
      "seats_7": 31,
      "gold_7": 616,
-     "rich_7": 6
+     "rich_7": 6,
+     "chosen": 65
     },
     "5-5": {
      "seats": 40962,
      "level_8_up": 33191,
      "seats_7": 7771,
      "gold_7": 69632,
-     "rich_7": 728
+     "rich_7": 728,
+     "chosen": 34867
     },
     "5-6": {
      "seats": 44467,
      "level_8_up": 38069,
      "seats_7": 6398,
      "gold_7": 62360,
-     "rich_7": 769
+     "rich_7": 769,
+     "chosen": 39342
     },
     "5-7": {
      "seats": 58,
      "level_8_up": 45,
      "seats_7": 13,
      "gold_7": 1042,
-     "rich_7": 6
+     "rich_7": 6,
+     "chosen": 53
     }
    },
    "by_level": {
@@ -1915,98 +1943,112 @@
      "level_8_up": 1,
      "seats_7": 140,
      "gold_7": 4385,
-     "rich_7": 53
+     "rich_7": 53,
+     "chosen": 80
     },
     "4-2": {
      "seats": 408,
      "level_8_up": 24,
      "seats_7": 384,
      "gold_7": 7469,
-     "rich_7": 89
+     "rich_7": 89,
+     "chosen": 268
     },
     "4-3": {
      "seats": 836,
      "level_8_up": 90,
      "seats_7": 746,
      "gold_7": 11888,
-     "rich_7": 160
+     "rich_7": 160,
+     "chosen": 564
     },
     "4-4": {
      "seats": 35,
      "level_8_up": 4,
      "seats_7": 31,
      "gold_7": 614,
-     "rich_7": 7
+     "rich_7": 7,
+     "chosen": 26
     },
     "4-5": {
      "seats": 1369,
      "level_8_up": 332,
      "seats_7": 1037,
      "gold_7": 16077,
-     "rich_7": 221
+     "rich_7": 221,
+     "chosen": 962
     },
     "4-6": {
      "seats": 2325,
      "level_8_up": 818,
      "seats_7": 1507,
      "gold_7": 23972,
-     "rich_7": 349
+     "rich_7": 349,
+     "chosen": 1652
     },
     "4-7": {
      "seats": 17,
      "level_8_up": 3,
      "seats_7": 14,
      "gold_7": 197,
-     "rich_7": 2
+     "rich_7": 2,
+     "chosen": 10
     },
     "5-1": {
      "seats": 4894,
      "level_8_up": 2927,
      "seats_7": 1967,
      "gold_7": 25702,
-     "rich_7": 379
+     "rich_7": 379,
+     "chosen": 3576
     },
     "5-2": {
      "seats": 7977,
      "level_8_up": 5683,
      "seats_7": 2294,
      "gold_7": 23772,
-     "rich_7": 313
+     "rich_7": 313,
+     "chosen": 6197
     },
     "5-3": {
      "seats": 10794,
      "level_8_up": 8515,
      "seats_7": 2279,
      "gold_7": 21867,
-     "rich_7": 297
+     "rich_7": 297,
+     "chosen": 8823
     },
     "5-4": {
      "seats": 19,
      "level_8_up": 13,
      "seats_7": 6,
      "gold_7": 51,
-     "rich_7": 1
+     "rich_7": 1,
+     "chosen": 16
     },
     "5-5": {
      "seats": 12427,
      "level_8_up": 10642,
      "seats_7": 1785,
      "gold_7": 15799,
-     "rich_7": 175
+     "rich_7": 175,
+     "chosen": 10589
     },
     "5-6": {
      "seats": 13466,
      "level_8_up": 12040,
      "seats_7": 1426,
      "gold_7": 14057,
-     "rich_7": 177
+     "rich_7": 177,
+     "chosen": 11872
     },
     "5-7": {
      "seats": 9,
      "level_8_up": 9,
      "seats_7": 0,
      "gold_7": 0,
-     "rich_7": 0
+     "rich_7": 0,
+     "chosen": 8
     }
    },
    "by_level": {

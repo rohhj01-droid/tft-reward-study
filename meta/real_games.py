@@ -32,7 +32,7 @@ FIRST_ROUND = 19  # 4-1. 1등이 이보다 먼저 끝난 판은 다시 하기로
 GROUPS = {'all': None, '10.23-10.25': {'10.23', '10.24', '10.25'}, '10.24': {'10.24'}}
 STAGE_KEYS = ('seats', 'level_8_up', 'level_9', 'gold', 'boards', 'units', 'three', 'four', 'four_two', 'five', 'five_two', 'items',
               'chosen', 'chosen_four', 'chosen_five')  # 끝난 단계별 셈(by_stage). chosen은 선택받은 자를 보드에 둔 보드 수, 뒤 둘은 그것이 4·5코스트인 수
-ROUND_KEYS = ('seats', 'level_8_up', 'seats_7', 'gold_7', 'rich_7')  # 탈락한 라운드별 셈(by_round). rich_7은 레벨 7 이하이고 30골드 이상
+ROUND_KEYS = ('seats', 'level_8_up', 'seats_7', 'gold_7', 'rich_7', 'chosen')  # 탈락한 라운드별 셈(by_round). rich_7은 레벨 7 이하이고 30골드 이상, chosen은 선택받은 자를 보드에 둔 자리
 ITEMS = re.compile(r"'items': \[([^\]]*)\]")
 UNIT = re.compile(r"'(\w+)': \{'items': \[[^\]]*\], 'stars': (\d)\}")
 TRAIT = re.compile(r"'(\w+)': (\d+)")
@@ -119,9 +119,11 @@ class Tally:
         self.stage[stage] += 1
         self.stage9[stage] += lv >= 9
         self.stage_board[stage].update(seats=1, level_8_up=int(lv >= 8), level_9=int(lv >= 9), gold=s.get('gold') or 0)
+        chosen = s.get('chosen') if s.get('chosen') in dict(s.get('units') or ()) else None  # 선택받은 자 칸의 유닛이 끝 보드에 있을 때만 센다
         if p > 1 and stage in (4, 5):
             gold = s.get('gold') or 0
-            self.round_out[r].update(seats=1, level_8_up=int(lv >= 8), seats_7=int(lv < 8), gold_7=gold * (lv < 8), rich_7=int(lv < 8 and gold >= 30))
+            self.round_out[r].update(seats=1, level_8_up=int(lv >= 8), seats_7=int(lv < 8), gold_7=gold * (lv < 8), rich_7=int(lv < 8 and gold >= 30),
+                                     chosen=int(chosen is not None))
         if s.get('gold') is not None:
             self.gold[p][s['gold']] += 1
             self.seconds[p][int(s['seconds'])] += 1
@@ -130,7 +132,6 @@ class Tally:
                 b['boards'] += 1
                 b['units'] += len(s['units'])
                 b['items'] += s.get('items') or 0
-                chosen = s.get('chosen') if s.get('chosen') in dict(s['units']) else None
                 b.update(chosen=int(chosen is not None), chosen_four=int(chosen in FOUR), chosen_five=int(chosen in FIVE))
                 for name, stars in s['units']:
                     b['three'] += stars >= 3
