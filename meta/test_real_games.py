@@ -12,8 +12,9 @@ HEADER = ['patch_version', 'match_id', 'puuid', 'placement', 'level', 'gold_left
           'total_dmg_to_players', 'players_eliminated', 'chosen_unit', 'chosen_trait', 'units', 'traits']
 
 
-def _units(*pairs):
-    return str({name: {'items': [], 'stars': stars} for name, stars in pairs})
+def _units(*pairs, items=()):
+    """items는 첫 유닛에 붙인 아이템 번호들(한 자리는 조각, 두 자리는 완성 아이템)."""
+    return str({name: {'items': list(items) if i == 0 else [], 'stars': stars} for i, (name, stars) in enumerate(pairs)})
 
 
 def _match(patch, mid, seats):
@@ -26,7 +27,7 @@ def _csv():
     """판 셋: 10.24 한 판, 10.19 한 판, 1등이 1-3에 끝난 다시 하기 판 하나."""
     dusk = "{'Dusk': 4}"
     a = _match('10.24', 'MATCHSECRET-A', [
-        (9, 3, 40, _units(('Yone', 2), ('Kayn', 1), ('Riven', 2), ('Shen', 1)), dusk),
+        (9, 3, 40, _units(('Yone', 2), ('Kayn', 1), ('Riven', 2), ('Shen', 1), items=(99, 5)), dusk),
         (8, 0, 40, _units(('Yone', 1)), "{'Warlord': 6}")] +
         [(8, 0, 33 - k, _units(('Jinx', 2)), '{}') for k in range(6)])
     b = _match('10.19', 'MATCHSECRET-B', [
@@ -53,6 +54,8 @@ def parsers_read_units_and_traits_test():
     from meta.real_games import parse_traits, parse_units
     assert parse_units("{'Yone': {'items': [99, 5], 'stars': 2}, 'Jhin': {'items': [], 'stars': 1}}") == [('Yone', 2), ('Jhin', 1)]
     assert parse_traits("{'Dusk': 4, 'Mystic': 2}") == {'dusk': 4, 'mystic': 2}
+    from meta.real_games import parse_items
+    assert parse_items("{'Yone': {'items': [99, 5], 'stars': 2}, 'Jhin': {'items': [], 'stars': 1}, 'Ahri': {'items': [3], 'stars': 1}}") == 4  # 완성 2 + 조각 1 + 조각 1
 
 
 def tally_counts_places_rounds_and_boards_test():
@@ -77,7 +80,8 @@ def tally_counts_boards_by_the_stage_they_ended_in_test():
     from meta.real_games import tally_csv
     st = tally_csv(_csv())['groups']['10.24']['by_stage']
     assert st['7'] == {'seats': 2, 'level_8_up': 2, 'level_9': 1, 'gold': 3, 'boards': 2, 'units': 5, 'three': 0,
-                       'four': 2, 'four_two': 1, 'five': 3, 'five_two': 1}
+                       'four': 2, 'four_two': 1, 'five': 3, 'five_two': 1, 'items': 3}
+    assert tally_csv(_csv())['groups']['10.24']['by_place']['1']['items_per_board'] == 3  # 1등 보드: 완성 하나(2) + 조각 하나(1)
     assert st['6']['seats'] == 1 and st['5']['seats'] == 5 and st['5']['units'] == 5 and st['5']['five'] == 0
 
 

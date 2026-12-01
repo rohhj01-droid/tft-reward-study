@@ -1063,6 +1063,31 @@ def no_dup_fills_an_empty_slot_with_a_fresh_unit_test():
     assert on(p, shop, 12, OPEN).startswith('5_28_')  # 새 이름이 없으면 빈자리를 그대로 채운다
 
 
+def free_items_sells_benched_off_deck_item_holder_test():
+    """손잡이 free_items(audit/fidelity.md 18절): 벤치의 덱 밖 유닛이 아이템을 들고 있으면 판다(아이템이 아이템 칸으로 돌아온다).
+    덱 유닛, 선택받은 자, 아이템이 없는 유닛은 두고, 아이템 칸에 자리가 모자라면 팔지 않는다. 손잡이를 끄면(기본) 아무것도 하지 않는다."""
+    from meta.human_bot import KNOBS, HumanPolicy
+    on = lambda: HumanPolicy(None, SHARPSHOOTERS, [], random.Random(0), knobs={'free_items': True})
+    held = lambda *names: full_board(FIVE_BOARD, bench_names=names)
+    assert KNOBS['free_items'] is False
+    p = held('garen', 'fiora')
+    p.bench[1].items = ['bramble_vest', 'chain_vest']
+    assert on().free_holder(p) == '4_29'  # 아이템을 든 피오라(덱 밖)를 판다. 아이템이 없는 가렌은 둔다
+    p.item_bench = ['bf_sword'] * 9 + [None]
+    assert on().free_holder(p) is None  # 아이템 둘이 돌아올 자리가 없다
+    p = held('azir')
+    p.bench[0].items = ['bramble_vest']
+    assert on().free_holder(p) is None  # 덱 유닛은 두다
+    p = held('fiora')
+    p.bench[0].items, p.bench[0].chosen = ['bramble_vest'], 'duelist'
+    assert on().free_holder(p) is None  # 선택받은 자는 두다(sell_chosen이 본다)
+    p = deck_player(['jhin', 'vayne', 'teemo'], ['fiora'], gold=0)  # 진짜 플레이어로 정책 전체를 부른다
+    p.bench[0].items = ['bramble_vest']
+    shop = ['garen'] * 5
+    assert HumanPolicy(p.default_agent, SHARPSHOOTERS, [], random.Random(0))(p, shop, 22, OPEN) != '4_28'
+    assert HumanPolicy(p.default_agent, SHARPSHOOTERS, [], random.Random(0), knobs={'free_items': True})(p, shop, 22, OPEN) == '4_28'
+
+
 if __name__ == '__main__':
     for name, test in list(globals().items()):
         if name.endswith('_test'):

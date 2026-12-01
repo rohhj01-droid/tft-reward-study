@@ -30,7 +30,8 @@ SIX = ('warlord', 'cultist', 'divine', 'ninja', 'dusk', 'sharpshooter')  # hra/e
 ALIVE = {'5-1': 26, '5-5': 30, '6-1': 33, '6-5': 37, '7-1': 40}
 FIRST_ROUND = 19  # 4-1. 1등이 이보다 먼저 끝난 판은 다시 하기로 본다
 GROUPS = {'all': None, '10.23-10.25': {'10.23', '10.24', '10.25'}, '10.24': {'10.24'}}
-STAGE_KEYS = ('seats', 'level_8_up', 'level_9', 'gold', 'boards', 'units', 'three', 'four', 'four_two', 'five', 'five_two')  # 끝난 단계별 셈(by_stage)
+STAGE_KEYS = ('seats', 'level_8_up', 'level_9', 'gold', 'boards', 'units', 'three', 'four', 'four_two', 'five', 'five_two', 'items')  # 끝난 단계별 셈(by_stage)
+ITEMS = re.compile(r"'items': \[([^\]]*)\]")
 UNIT = re.compile(r"'(\w+)': \{'items': \[[^\]]*\], 'stars': (\d)\}")
 TRAIT = re.compile(r"'(\w+)': (\d+)")
 
@@ -53,6 +54,11 @@ def slot_round(slot):
 
 def parse_units(text):
     return [(name, int(stars)) for name, stars in UNIT.findall(text)]
+
+
+def parse_items(text):
+    """보드에 붙인 아이템의 조각 수. 아이템 번호가 한 자리면 조각(1), 두 자리면 완성 아이템(조각 2개)이다."""
+    return sum(1 if int(x) < 10 else 2 for held in ITEMS.findall(text) for x in held.split(',') if x.strip())
 
 
 def parse_traits(text):
@@ -117,6 +123,7 @@ class Tally:
             for b in (self.board[p], self.stage_board[stage]):
                 b['boards'] += 1
                 b['units'] += len(s['units'])
+                b['items'] += s.get('items') or 0
                 for name, stars in s['units']:
                     b['three'] += stars >= 3
                     for key, group in (('five', FIVE), ('four', FOUR)):
@@ -144,7 +151,7 @@ class Tally:
         if b['boards']:
             row.update(units_per_board=round(b['units'] / b['boards'], 3), five_per_board=round(b['five'] / b['boards'], 3),
                        five_two_star_per_board=round(b['five_two'] / b['boards'], 3), three_star_per_board=round(b['three'] / b['boards'], 3),
-                       five_two_star_share=round(b['five_two'] / max(1, b['five']), 4),
+                       five_two_star_share=round(b['five_two'] / max(1, b['five']), 4), items_per_board=round(b['items'] / b['boards'], 3),
                        four_two_star_share=round(b['four_two'] / max(1, b['four']), 4))
         return row
 
@@ -178,7 +185,7 @@ def tally_csv(path):
                 continue
             seat = {'place': int(float(row['placement'])), 'level': int(float(row['level'])), 'round': int(float(row['last_round'])),
                     'gold': int(float(row['gold_left'])), 'seconds': float(row['time_in_game']),
-                    'units': parse_units(row['units']), 'traits': parse_traits(row['traits'])}
+                    'units': parse_units(row['units']), 'items': parse_items(row['units']), 'traits': parse_traits(row['traits'])}
             for name, patches in GROUPS.items():
                 if patches is None or row['patch_version'] in patches:
                     tallies[name].add(seat)

@@ -55,6 +55,8 @@ KNOBS = {'win_threshold': 2, 'lose_hp': 50, 'keep': 50, 'floor_41': 20, 'floor_4
          'hp3': False,
          # 같은 이름을 겹쳐 올리지 않는 규칙 후보(HumanPolicy.undup, audit/fidelity.md 17절)
          'no_dup': False,
+         # 벤치의 덱 밖 유닛에 묶인 아이템을 풀어 쓰는 규칙 후보(HumanPolicy.free_holder, audit/fidelity.md 18절)
+         'free_items': False,
          **textbook_knobs(os.environ.get('TEXTBOOK', ''))}
 
 
@@ -137,7 +139,7 @@ class HumanPolicy(DeckPolicy):
                 self.pick_deck(player, game_round)
         return ((self.knobs['no_dup'] and self.undup(player))
                 or self.fill(player, shop, mask) or (self.flex() and self.strongest(player))  # 후반 덱은 팔기 전에 올린다
-                or self.sell(player) or self.sell_chosen(player)
+                or self.sell(player) or self.sell_chosen(player) or (self.knobs['free_items'] and self.free_holder(player))
                 or self.buy(player, shop, mask) or self.swap(player)
                 or (None if self.flex() else transfer_action(player, self.board))  # 후반 덱은 4-1 전에 옮기기를 미룬다
                 or item_action(player, self.board, self.mode or 'win', game_round, mask)
@@ -307,6 +309,18 @@ class HumanPolicy(DeckPolicy):
             return None
         x, y = next((x, y) for x, y, u in on if u is best[1])
         return f'5_{x_y_to_1d_coord(x, y)}_{28 + best[2]}'
+
+    def free_holder(self, player):
+        """손잡이 free_items(audit/fidelity.md 18절): 벤치의 덱 밖 유닛이 아이템을 들고 있으면 판다. 팔면 아이템이 아이템 칸으로 돌아오고
+        아이템 규칙(meta/human_items.item_action)이 보드 유닛에게 다시 준다. 선택받은 자는 두고(sell_chosen이 본다), 시뮬레이터가
+        아이템 칸에 자리가 모자라면 팔지 못하므로 자리가 있을 때만 판다. 목표 덱이 없을 때는 하지 않는다."""
+        if not self.board:
+            return None
+        wanted, free = self.wanted(player), sum(it is None for it in player.item_bench)
+        for i, u in enumerate(player.bench):
+            if u and u.items and not u.chosen and u.name not in wanted and len(u.items) <= free:
+                return f'4_{28 + i}'
+        return None
 
     def undup(self, player):
         """손잡이 no_dup(audit/fidelity.md 17절): 같은 이름을 겹쳐 올리지 않는다. 빈자리가 있으면 보드에 없는 이름의 벤치 유닛

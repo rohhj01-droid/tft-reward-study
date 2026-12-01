@@ -60,6 +60,12 @@
      "sim": 0.0459,
      "se": 0.0126,
      "apart": null
+    },
+    "items_on_board": {
+     "real": 8.6952,
+     "sim": 7.6254,
+     "se": 0.1333,
+     "apart": null
     }
    },
    "5": {
@@ -115,6 +121,12 @@
      "real": 0.3076,
      "sim": 0.1465,
      "se": 0.0104,
+     "apart": null
+    },
+    "items_on_board": {
+     "real": 13.6002,
+     "sim": 10.8854,
+     "se": 0.0684,
      "apart": null
     }
    },
@@ -172,6 +184,12 @@
      "sim": 0.394,
      "se": 0.0182,
      "apart": null
+    },
+    "items_on_board": {
+     "real": 18.0503,
+     "sim": 15.4782,
+     "se": 0.0724,
+     "apart": null
     }
    },
    "7": {
@@ -228,6 +246,12 @@
      "sim": 0.6258,
      "se": 0.0495,
      "apart": null
+    },
+    "items_on_board": {
+     "real": 21.3157,
+     "sim": 18.8146,
+     "se": 0.1559,
+     "apart": null
     }
    }
   },
@@ -282,6 +306,12 @@
     "real": 0.685,
     "sim": 0.6475,
     "se": 0.0417,
+    "apart": null
+   },
+   "items_on_board": {
+    "real": 20.262,
+    "sim": 17.07,
+    "se": 0.1417,
     "apart": null
    }
   },

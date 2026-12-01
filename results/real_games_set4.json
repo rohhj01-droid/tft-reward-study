@@ -42,6 +42,7 @@
      "five_two_star_per_board": 1.714,
      "three_star_per_board": 0.87,
      "five_two_star_share": 0.6391,
+     "items_per_board": 20.25,
      "four_two_star_share": 0.8767
     },
     "2": {
@@ -68,6 +69,7 @@
      "five_two_star_per_board": 1.257,
      "three_star_per_board": 0.782,
      "five_two_star_share": 0.5491,
+     "items_per_board": 19.864,
      "four_two_star_share": 0.8719
     },
     "3": {
@@ -94,6 +96,7 @@
      "five_two_star_per_board": 0.813,
      "three_star_per_board": 0.646,
      "five_two_star_share": 0.407,
+     "items_per_board": 18.381,
      "four_two_star_share": 0.8313
     },
     "4": {
@@ -120,6 +123,7 @@
      "five_two_star_per_board": 0.581,
      "three_star_per_board": 0.554,
      "five_two_star_share": 0.3208,
+     "items_per_board": 17.365,
      "four_two_star_share": 0.7917
     },
     "5": {
@@ -146,6 +150,7 @@
      "five_two_star_per_board": 0.426,
      "three_star_per_board": 0.476,
      "five_two_star_share": 0.2596,
+     "items_per_board": 16.574,
      "four_two_star_share": 0.7416
     },
     "6": {
@@ -172,6 +177,7 @@
      "five_two_star_per_board": 0.291,
      "three_star_per_board": 0.42,
      "five_two_star_share": 0.2017,
+     "items_per_board": 15.419,
      "four_two_star_share": 0.6736
     },
     "7": {
@@ -198,6 +204,7 @@
      "five_two_star_per_board": 0.173,
      "three_star_per_board": 0.359,
      "five_two_star_share": 0.1458,
+     "items_per_board": 13.871,
      "four_two_star_share": 0.5891
     },
     "8": {
@@ -224,6 +231,7 @@
      "five_two_star_per_board": 0.082,
      "three_star_per_board": 0.289,
      "five_two_star_share": 0.0974,
+     "items_per_board": 11.687,
      "four_two_star_share": 0.4827
     }
    },
@@ -277,7 +285,8 @@
      "four": 1,
      "four_two": 0,
      "five": 0,
-     "five_two": 0
+     "five_two": 0,
+     "items": 22
     },
     "3": {
      "seats": 2574,
@@ -290,7 +299,8 @@
      "four": 662,
      "four_two": 11,
      "five": 1,
-     "five_two": 0
+     "five_two": 0,
+     "items": 7683
     },
     "4": {
      "seats": 21700,
@@ -303,7 +313,8 @@
      "four": 36613,
      "four_two": 9890,
      "five": 8884,
-     "five_two": 326
+     "five_two": 326,
+     "items": 180846
     },
     "5": {
      "seats": 230985,
@@ -316,7 +327,8 @@
      "four": 560413,
      "four_two": 320538,
      "five": 272233,
-     "five_two": 37271
+     "five_two": 37271,
+     "items": 3139529
     },
     "6": {
      "seats": 409024,
@@ -329,7 +341,8 @@
      "four": 1024165,
      "four_two": 827288,
      "five": 804491,
-     "five_two": 317627
+     "five_two": 317627,
+     "items": 7359441
     },
     "7": {
      "seats": 84500,
@@ -342,7 +355,8 @@
      "four": 202962,
      "four_two": 184002,
      "five": 214126,
-     "five_two": 144178
+     "five_two": 144178,
+     "items": 1799642
     }
    },
    "by_level": {
@@ -640,6 +654,7 @@
      "five_two_star_per_board": 1.979,
      "three_star_per_board": 0.782,
      "five_two_star_share": 0.6524,
+     "items_per_board": 20.291,
      "four_two_star_share": 0.8585
     },
     "2": {
@@ -666,6 +681,7 @@
      "five_two_star_per_board": 1.419,
      "three_star_per_board": 0.727,
      "five_two_star_share": 0.5551,
+     "items_per_board": 19.855,
      "four_two_star_share": 0.8573
     },
     "3": {
@@ -692,6 +708,7 @@
      "five_two_star_per_board": 0.915,
      "three_star_per_board": 0.613,
      "five_two_star_share": 0.4108,
+     "items_per_board": 18.365,
      "four_two_star_share": 0.8148
     },
     "4": {
@@ -718,6 +735,7 @@
      "five_two_star_per_board": 0.653,
      "three_star_per_board": 0.525,
      "five_two_star_share": 0.3236,
+     "items_per_board": 17.36,
      "four_two_star_share": 0.7745
     },
     "5": {
@@ -744,6 +762,7 @@
      "five_two_star_per_board": 0.479,
      "three_star_per_board": 0.451,
      "five_two_star_share": 0.2616,
+     "items_per_board": 16.526,
      "four_two_star_share": 0.7217
     },
     "6": {
@@ -770,6 +789,7 @@
      "five_two_star_per_board": 0.327,
      "three_star_per_board": 0.394,
      "five_two_star_share": 0.202,
+     "items_per_board": 15.318,
      "four_two_star_share": 0.6507
     },
     "7": {
@@ -796,6 +816,7 @@
      "five_two_star_per_board": 0.195,
      "three_star_per_board": 0.338,
      "five_two_star_share": 0.1455,
+     "items_per_board": 13.756,
      "four_two_star_share": 0.562
     },
     "8": {
@@ -822,6 +843,7 @@
      "five_two_star_per_board": 0.093,
      "three_star_per_board": 0.272,
      "five_two_star_share": 0.0969,
+     "items_per_board": 11.578,
      "four_two_star_share": 0.4485
     }
    },
@@ -875,7 +897,8 @@
      "four": 0,
      "four_two": 0,
      "five": 0,
-     "five_two": 0
+     "five_two": 0,
+     "items": 13
     },
     "3": {
      "seats": 1926,
@@ -888,7 +911,8 @@
      "four": 458,
      "four_two": 4,
      "five": 1,
-     "five_two": 0
+     "five_two": 0,
+     "items": 5829
     },
     "4": {
      "seats": 17113,
@@ -901,7 +925,8 @@
      "four": 27263,
      "four_two": 6635,
      "five": 7828,
-     "five_two": 291
+     "five_two": 291,
+     "items": 144358
     },
     "5": {
      "seats": 162736,
@@ -914,7 +939,8 @@
      "four": 380013,
      "four_two": 209207,
      "five": 218929,
-     "five_two": 30545
+     "five_two": 30545,
+     "items": 2215287
     },
     "6": {
      "seats": 277482,
@@ -927,7 +953,8 @@
      "four": 664671,
      "four_two": 526784,
      "five": 615949,
-     "five_two": 249164
+     "five_two": 249164,
+     "items": 5007641
     },
     "7": {
      "seats": 56336,
@@ -940,7 +967,8 @@
      "four": 128460,
      "four_two": 114634,
      "five": 161673,
-     "five_two": 110578
+     "five_two": 110578,
+     "items": 1201862
     }
    },
    "by_level": {
@@ -1238,6 +1266,7 @@
      "five_two_star_per_board": 2.205,
      "three_star_per_board": 0.685,
      "five_two_star_share": 0.6652,
+     "items_per_board": 20.262,
      "four_two_star_share": 0.8445
     },
     "2": {
@@ -1264,6 +1293,7 @@
      "five_two_star_per_board": 1.548,
      "three_star_per_board": 0.696,
      "five_two_star_share": 0.5612,
+     "items_per_board": 19.909,
      "four_two_star_share": 0.8455
     },
     "3": {
@@ -1290,6 +1320,7 @@
      "five_two_star_per_board": 1.006,
      "three_star_per_board": 0.599,
      "five_two_star_share": 0.4153,
+     "items_per_board": 18.384,
      "four_two_star_share": 0.7991
     },
     "4": {
@@ -1316,6 +1347,7 @@
      "five_two_star_per_board": 0.718,
      "three_star_per_board": 0.516,
      "five_two_star_share": 0.3258,
+     "items_per_board": 17.386,
      "four_two_star_share": 0.7552
     },
     "5": {
@@ -1342,6 +1374,7 @@
      "five_two_star_per_board": 0.528,
      "three_star_per_board": 0.442,
      "five_two_star_share": 0.2633,
+     "items_per_board": 16.542,
      "four_two_star_share": 0.6988
     },
     "6": {
@@ -1368,6 +1401,7 @@
      "five_two_star_per_board": 0.363,
      "three_star_per_board": 0.381,
      "five_two_star_share": 0.2027,
+     "items_per_board": 15.321,
      "four_two_star_share": 0.6171
     },
     "7": {
@@ -1394,6 +1428,7 @@
      "five_two_star_per_board": 0.214,
      "three_star_per_board": 0.317,
      "five_two_star_share": 0.1428,
+     "items_per_board": 13.72,
      "four_two_star_share": 0.525
     },
     "8": {
@@ -1420,6 +1455,7 @@
      "five_two_star_per_board": 0.104,
      "three_star_per_board": 0.242,
      "five_two_star_share": 0.0954,
+     "items_per_board": 11.543,
      "four_two_star_share": 0.4019
     }
    },
@@ -1473,7 +1509,8 @@
      "four": 0,
      "four_two": 0,
      "five": 0,
-     "five_two": 0
+     "five_two": 0,
+     "items": 0
     },
     "3": {
      "seats": 388,
@@ -1486,7 +1523,8 @@
      "four": 88,
      "four_two": 0,
      "five": 0,
-     "five_two": 0
+     "five_two": 0,
+     "items": 1237
     },
     "4": {
      "seats": 5132,
@@ -1499,7 +1537,8 @@
      "four": 8359,
      "four_two": 1768,
      "five": 2776,
-     "five_two": 99
+     "five_two": 99,
+     "items": 44624
     },
     "5": {
      "seats": 49588,
@@ -1512,7 +1551,8 @@
      "four": 112579,
      "four_two": 58698,
      "five": 74214,
-     "five_two": 10281
+     "five_two": 10281,
+     "items": 674405
     },
     "6": {
      "seats": 82143,
@@ -1525,7 +1565,8 @@
      "four": 185863,
      "four_two": 143758,
      "five": 198661,
-     "five_two": 81231
+     "five_two": 81231,
+     "items": 1482708
     },
     "7": {
      "seats": 17084,
@@ -1538,7 +1579,8 @@
      "four": 35841,
      "four_two": 31464,
      "five": 53891,
-     "five_two": 37363
+     "five_two": 37363,
+     "items": 364157
     }
    },
    "by_level": {
@@ -1986,7 +2028,8 @@
     "four": 0,
     "four_two": 0,
     "five": 0,
-    "five_two": 0
+    "five_two": 0,
+    "items": 0
    },
    "4": {
     "seats": 307,
@@ -1999,7 +2042,8 @@
     "four": 0,
     "four_two": 0,
     "five": 0,
-    "five_two": 0
+    "five_two": 0,
+    "items": 0
    },
    "5": {
     "seats": 1347,
@@ -2012,7 +2056,8 @@
     "four": 0,
     "four_two": 0,
     "five": 0,
-    "five_two": 0
+    "five_two": 0,
+    "items": 0
    },
    "6": {
     "seats": 1236,
@@ -2025,7 +2070,8 @@
     "four": 0,
     "four_two": 0,
     "five": 0,
-    "five_two": 0
+    "five_two": 0,
+    "items": 0
    },
    "7": {
     "seats": 309,
@@ -2038,7 +2084,8 @@
     "four": 0,
     "four_two": 0,
     "five": 0,
-    "five_two": 0
+    "five_two": 0,
+    "items": 0
    }
   }
  },

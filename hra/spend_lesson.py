@@ -26,6 +26,9 @@
                      위 머리말의 예외(4-5 전, 느린 리롤 덱, 체력 40 아래는 그대로)에 들지 않고, 4단계 규칙처럼 이들에도 걸린다.
 팔 'nodup' (겹쳐 올리지 않기): 돈 쓰는 규칙은 그대로 두고, 같은 이름의 유닛을 보드에 두 장 올리지 않는다(meta/human_bot.HumanPolicy.undup,
                      audit/fidelity.md 17절).
+팔 'free' (묶인 아이템 풀기): 벤치의 덱 밖 유닛이 아이템을 들고 있으면 판다(meta/human_bot.HumanPolicy.free_holder, audit/fidelity.md 18절).
+팔 이름을 '+'로 이으면(nodup, free만) 함께 켠다. 환경 변수 LESSON_BASE에 그런 이름을 주면 수업 자리가 아닌 자리의 바탕도 그 팔이다
+(앞 후보를 켠 위에서 다음 후보를 잴 때 쓴다).
 팔 'none' (대조): 양쪽 모두 교과서다. 같은 시드에서 자리 뽑기만으로 생기는 차를 잰다.
 
 규칙은 교과서의 손잡이로 들어 있고(meta/human_macro.spend_plan, meta/human_bot.KNOBS의 spend·lose_5) 수업 자리는 그 손잡이만
@@ -60,6 +63,8 @@ SEED_SPEND = 740000  # 다른 구간(100000, 700000, 710000, 720000, 730000, 800
 BOOT, BOOT_SEED = 1000, 0
 LATE = {b['name'] for b in BOARDS if late_deck(b, KNOBS)}
 SLOW = {b['name'] for b in BOARDS if b['slow']}
+USE = {'nodup': 'no_dup', 'free': 'free_items'}  # 「가진 것을 다 쓰게 하기」 팔 이름 -> 교과서 손잡이. '+'로 이어 함께 켠다
+BASE = os.environ.get('LESSON_BASE') or None  # 수업 자리가 아닌 자리의 바탕 팔(없으면 교과서 그대로). 일꾼이 물려받는다
 MADE = []  # 이 판에서 만든 정책(자리 순서). lesson_game이 판마다 비운다
 
 
@@ -74,7 +79,8 @@ class Lesson(HumanPolicy):
 
     def __init__(self, *a, **k):
         super().__init__(*a, **k)
-        self.knobs.update({'lose_5': True} if self.arm == 'lv5' else {'hp3': True} if self.arm == 'hp3' else {'no_dup': True} if self.arm == 'nodup'
+        self.knobs.update({'lose_5': True} if self.arm == 'lv5' else {'hp3': True} if self.arm == 'hp3'
+                          else {USE[n]: True for n in self.arm.split('+')} if self.arm and set(self.arm.split('+')) <= set(USE)
                           else {'late': self.arm} if self.arm in LATE_ARMS
                           else {'nine': self.arm} if self.arm in NINE_ARMS else {'spend': self.arm} if self.arm else {})
         self.curve, self.rolls8, self.deck15, self.deck18, self.carry2, self.four2 = [], 0, None, None, False, 0
@@ -111,7 +117,7 @@ def lesson_game(job):
     seed, arm, *everyone = job
     picked = set(range(N_PLAYERS)) if everyone and everyone[0] else set(random.Random(seed).sample(range(N_PLAYERS), N_PLAYERS // 2))
     MADE.clear()
-    out, err = safe_play(seed, [lesson(arm if i in picked else None) for i in range(N_PLAYERS)])
+    out, err = safe_play(seed, [lesson(arm if i in picked else BASE) for i in range(N_PLAYERS)])
     if out is None:
         return seed, [], err
     return seed, [{'lesson': i in picked, 'deck': s['deck'], 'deck15': pol.deck15, 'deck18': pol.deck18, 'place': s['place'],
@@ -232,7 +238,7 @@ def run(arm, games, jobs=None, seed0=SEED_SPEND, partial=None, key='deck18', eve
     rows = [done[seed0 + k] for k in range(games)]
     good = [list(r) for _, r, e in rows if e is None]
     return {'kind': 'spend', 'arm': arm, 'games_asked': games, 'seed0': seed0, 'actions_per_turn': config.ACTIONS_PER_TURN,
-            'keep_after': KEEP_AFTER, 'floors': FLOORS, 'textbook': {k: KNOBS[k] for k in ('spend', 'lose_5')},
+            'keep_after': KEEP_AFTER, 'floors': FLOORS, 'textbook': {k: KNOBS[k] for k in ('spend', 'lose_5')}, 'base': BASE,
             'errors': [[s, e] for s, _, e in rows if e is not None],
             'seeds': [s for s, _, e in rows if e is None],
             'group_key': key, 'everyone': everyone,
@@ -250,7 +256,7 @@ def line(res):
 def parse(argv=None):
     """명령줄 인자. --arm none은 양쪽 모두 교과서인 대조 실행이다(자리 뽑기 흔들림을 잰다)."""
     ap = argparse.ArgumentParser()
-    ap.add_argument('--arm', choices=(*ARMS, *LATE_ARMS, *NINE_ARMS, 'lv5', 'hp3', 'nodup', 'none'), required=True)
+    ap.add_argument('--arm', choices=(*ARMS, *LATE_ARMS, *NINE_ARMS, 'lv5', 'hp3', 'nodup', 'free', 'nodup+free', 'none'), required=True)
     ap.add_argument('--everyone', action='store_true', help='여덟 자리 모두 이 팔이다')
     ap.add_argument('--group', choices=('deck15', 'deck18'), default='deck18')
     ap.add_argument('--games', type=int, default=400)
