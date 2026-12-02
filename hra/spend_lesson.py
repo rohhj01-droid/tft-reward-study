@@ -63,7 +63,7 @@ SEED_SPEND = 740000  # 다른 구간(100000, 700000, 710000, 720000, 730000, 800
 BOOT, BOOT_SEED = 1000, 0
 LATE = {b['name'] for b in BOARDS if late_deck(b, KNOBS)}
 SLOW = {b['name'] for b in BOARDS if b['slow']}
-USE = {'nodup': 'no_dup', 'free': 'free_items', 'low8': 'low_eight', 'chosen': 'early_chosen'}  # 규칙 후보의 팔 이름 -> 교과서 손잡이. '+'로 이어 함께 켠다
+USE = {'nodup': 'no_dup', 'free': 'free_items', 'low8': 'low_eight', 'chosen': 'early_chosen', 'trade': 'trade_chosen'}  # 규칙 후보의 팔 이름 -> 교과서 손잡이. '+'로 이어 함께 켠다
 BASE = os.environ.get('LESSON_BASE') or None  # 수업 자리가 아닌 자리의 바탕 팔(없으면 교과서 그대로). 일꾼이 물려받는다
 MADE = []  # 이 판에서 만든 정책(자리 순서). lesson_game이 판마다 비운다
 

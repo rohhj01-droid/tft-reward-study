@@ -62,6 +62,9 @@ KNOBS = {'win_threshold': 2, 'lose_hp': 50, 'keep': 50, 'floor_41': 20, 'floor_4
          # 선택받은 자를 초반부터 드는 규칙 후보(HumanPolicy.hire·host, audit/fidelity.md 20절): 4-1 전에 선택받은 자가 없으면
          # 덱 밖이어도 지금 보드가 세질 때 사서 올리고, 보드에 있는 동안은 팔지 않는다
          'early_chosen': False,
+         # 선택받은 자를 바꿔 드는 규칙 후보(HumanPolicy.trade·hire, audit/fidelity.md 21절): 보통 덱이 레벨 8부터 굴리는 턴에 2코스트 이하
+         # 선택받은 자를 한 번 팔고, 레벨 8부터 선택받은 자가 없으면 3코스트 이상은 덱 밖이어도 지금 보드가 세질 때 사서 든다
+         'trade_chosen': False,
          **textbook_knobs(os.environ.get('TEXTBOOK', ''))}
 
 
@@ -111,6 +114,7 @@ class HumanPolicy(DeckPolicy):
         self.knobs = dict(KNOBS, **(knobs or {}))
         self.moves, self.mode, self.rebuilt, self.switches, self.last_round = {}, None, False, 0, None
         self.rebuilt_at = None  # 연패형이 보드를 세운 라운드(그 라운드에만 리롤한다)
+        self.traded = False  # 손잡이 trade_chosen: 이 판에서 싼 선택받은 자를 이미 팔았나
         self.fast9 = False  # 레벨 9 관문 후보 fast·b_all: 이 자리가 「빠른 9」를 시작했나(meta/human_macro.fast_start)
         self._seen_dup = None  # 손잡이 no_dup이 이 라운드에 이미 본 (보드, 벤치). 속도
         self._seen_board = self._seen_shop = None  # 4-1 전 후반 덱 규칙이 이 라운드에 이미 본 (보드·벤치), (상점·골드·보드). 속도
@@ -127,11 +131,15 @@ class HumanPolicy(DeckPolicy):
     def wanted(self, player):
         """레벨 8부터 목표 덱의 계열을 채웠으면 5코스트도 벤치에 두고 보드에 올린다(설계 9절)."""
         units = super().wanted(player)
-        if self.knobs['early_chosen'] and (self.last_round or 0) < self.knobs['flex_until']:
-            units = units | {u.name for u in units_of(player) if u.chosen}  # 4-1 전에는 든 선택받은 자를 덱 밖이어도 원하는 유닛으로 친다
+        if self.knobs['early_chosen'] and self.guest_time(player):
+            units = units | {u.name for u in units_of(player) if u.chosen}  # 그때는 든 선택받은 자를 덱 밖이어도 원하는 유닛으로 친다
         if player.level < self.knobs['five_level'] or (self.board and family_short(player, self.board)):
             return units
         return units | set(FIVE_COSTS)
+
+    def guest_time(self, player):
+        """덱 밖 선택받은 자를 사서 올려 둘 수 있는 때인가: 4-1 전(20절), 또는 손잡이 trade_chosen을 켜고 레벨 8부터(21절)."""
+        return (self.last_round or 0) < self.knobs['flex_until'] or (self.knobs['trade_chosen'] and player.level >= 8)
 
     def flex(self):
         """지금이 후반 덱의 초반(4-1 전)인가. 이때는 덱 유닛을 고집하지 않고 가진 것 중 가장 센 보드를 쓴다(설계 10절)."""
@@ -150,7 +158,8 @@ class HumanPolicy(DeckPolicy):
                 or self.buy(player, shop, mask) or self.swap(player)
                 or (None if self.flex() else transfer_action(player, self.board))  # 후반 덱은 4-1 전에 옮기기를 미룬다
                 or item_action(player, self.board, self.mode or 'win', game_round, mask)
-                or self.reposition(player, game_round) or self.macro(player, game_round))
+                or self.reposition(player, game_round) or (self.knobs['trade_chosen'] and self.trade(player, game_round))
+                or self.macro(player, game_round))
 
     def pick_deck(self, player, game_round):
         """라운드 첫 행동 때 후보 27개의 점수를 매겨 목표 덱을 고르거나 갈아탄다(설계 2절). 후반 덱은 4-1 전에 갈아타지 않는다
@@ -209,13 +218,16 @@ class HumanPolicy(DeckPolicy):
     def hire(self, player, shop, mask):
         """손잡이 early_chosen(audit/fidelity.md 20절): 선택받은 자가 없고 4-1 전이면 상점의 선택받은 자를 덱 밖이어도 산다. 지금
         보드가 세질 때만이다(빈자리가 있거나, 보드 유닛 하나와 바꾸면 보드 점수가 오를 때). 살 상점 칸 번호나 None."""
-        if player.chosen or (self.last_round or 0) >= self.knobs['flex_until']:
+        if player.chosen or not self.guest_time(player):
             return None
+        late = (self.last_round or 0) >= self.knobs['flex_until']  # 21절: 레벨 8부터는 덱 밖 것을 3코스트 이상만 산다
         units = [u for _, _, u in board_units(player)]
         room = player.num_units_in_play < player.max_units
         for i, unit in enumerate(shop):
             if mask[47 + i][0] and unit.endswith('_c'):
                 name, trait = unit.split('_')[:2]
+                if late and name not in self.units and COST[name] < 3:
+                    continue
                 r = 3 * COST[name] <= player.gold and improvement(
                     units, SimpleNamespace(name=name, stars=2, items=[], chosen=trait), self.knobs, self.units, room)
                 if r and r[0][0] > 0:
@@ -225,7 +237,7 @@ class HumanPolicy(DeckPolicy):
     def host(self, player):
         """손잡이 early_chosen(audit/fidelity.md 20절): 4-1 전에 벤치의 덱 밖 선택받은 자를 보드에 올린다. 빈자리가 있으면 거기에,
         없으면 바꿨을 때 보드 점수(값 + 시너지)가 가장 오르는 유닛과 바꾼다. 오르지 않으면 두고, 그러면 sell_chosen이 판다."""
-        if (self.last_round or 0) >= self.knobs['flex_until']:
+        if not self.guest_time(player):
             return None
         for i, u in enumerate(player.bench):
             if u and u.chosen and u.name not in self.units:
@@ -236,6 +248,19 @@ class HumanPolicy(DeckPolicy):
                 if r and r[0][0] > 0:
                     x, y = next((x, y) for x, y, b in on if b is r[2])
                     return f'5_{x_y_to_1d_coord(x, y)}_{28 + i}'
+        return None
+
+    def trade(self, player, game_round):
+        """손잡이 trade_chosen(audit/fidelity.md 21절): 보통 덱이 레벨 8부터 굴리는 턴에 든 선택받은 자가 2코스트 이하이면(3성은 빼고)
+        굴리기 전에 판다. 한 판에 한 번이다. 판 뒤에는 hire가 레벨 8부터 덱 밖 것도 사서 다시 든다."""
+        if (self.traded or self.slow or not self.board or player.level < 8 or not player.chosen
+                or self.macro(player, game_round) != '2'):
+            return None
+        spots = [(x_y_to_1d_coord(x, y), u) for x, y, u in board_units(player)] + [(28 + i, u) for i, u in enumerate(player.bench) if u]
+        for spot, u in spots:
+            if u.chosen and COST[u.name] <= 2 and u.stars < 3:
+                self.traded = True
+                return f'4_{spot}'
         return None
 
     def buy(self, player, shop, mask):

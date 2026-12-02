@@ -1189,6 +1189,82 @@ def early_chosen_fields_keeps_and_releases_the_guest_test():
     r.bench[0].chosen = r.chosen = 'brawler'
     assert policy(agent=r.default_agent).host(r).startswith('5_28_')
 
+def trade_chosen_sells_a_cheap_chosen_once_on_a_level_eight_roll_turn_test():
+    """손잡이 trade_chosen(audit/fidelity.md 21절): 보통 덱이 레벨 8부터 굴리는 턴에 든 선택받은 자가 2코스트 이하이면(3성은 빼고)
+    굴리기 전에 한 번 판다. 3코스트 이상, 느린 리롤 덱, 굴리지 않는 턴, 레벨 7에는 팔지 않는다. 손잡이를 끄면(기본) 팔지 않는다."""
+    from meta.human_bot import KNOBS, HumanPolicy
+    from meta.lobby import BOARDS
+    assert KNOBS['trade_chosen'] is False
+
+    def policy(on=True, board=SHARPSHOOTERS):
+        pol = HumanPolicy(None, None, [], random.Random(0), knobs={'early_chosen': True, 'trade_chosen': on})
+        pol.set_board(board)
+        pol.mode, pol.last_round = 'win', 21
+        return pol
+
+    def held(name, health=30, bench=False):
+        p = full_board(SHOOTERS4 if not bench else [n for n in SHOOTERS4 if n != name], bench_names=(name,) if bench else (), chosen=(name,))
+        if bench:
+            p.bench[0].chosen = 'sharpshooter'
+        p.chosen, p.health = 'sharpshooter', health
+        return p
+    p, pol = held('vayne'), policy()
+    assert pol.macro(p, 21) == '2'  # 체력 30, 30골드, 레벨 8: 굴리는 턴이다
+    assert pol.trade(p, 21) == '4_4'  # 1코스트 베인(칸 4)을 판다
+    assert pol.trade(p, 21) is None  # 한 판에 한 번만
+    def whole(on):  # 진짜 플레이어로 정책 전체를 부른다(행동을 적용하지 않고 열 번 묻는다. 자리 맞추기는 8번에서 그친다)
+        r = deck_player(SHOOTERS4, [], gold=30)
+        r.level, r.health, r.board[1][0].chosen, r.chosen = 8, 30, 'sharpshooter', 'sharpshooter'
+        pol = HumanPolicy(r.default_agent, SHARPSHOOTERS, [], random.Random(0), knobs={'early_chosen': True, 'trade_chosen': on})
+        return [pol(r, ['fiora'] * 5, 21, OPEN) for _ in range(10)]
+    assert '4_4' not in whole(False) and '2' in whole(False)
+    assert whole(True).index('4_4') < whole(True).index('2')  # 굴리기 전에 판다
+    assert policy().trade(held('vayne', bench=True), 21) == '4_28'  # 벤치에 있어도 판다
+    assert policy().trade(held('jinx'), 21) is None  # 3코스트는 둔다
+    low = held('vayne')
+    low.level = 7
+    assert policy().trade(low, 21) is None  # 레벨 7
+    rich = held('vayne', health=80)
+    assert policy().macro(rich, 21) != '2' and policy().trade(rich, 21) is None  # 굴리지 않는 턴
+    three = held('vayne')
+    three.board[1][0].stars = 3
+    assert policy().trade(three, 21) is None  # 3성은 둔다
+    assert policy(board=next(b for b in BOARDS if b['slow'])).trade(held('vayne'), 21) is None  # 느린 리롤 덱
+
+
+def trade_chosen_hires_and_keeps_a_guest_from_level_eight_test():
+    """손잡이 trade_chosen(audit/fidelity.md 21절): 레벨 8부터 선택받은 자가 없으면 상점의 덱 밖 선택받은 자도 3코스트 이상이고 지금 보드가
+    세지면 산다. 그렇게 든 것은 원하는 유닛으로 쳐서 보드에 올리고 덱 유닛이 밀어내지 않는다. 레벨 7이거나 2코스트 이하면 사지 않는다.
+    손잡이를 끄면(기본) 4-1부터는 덱 유닛의 것만 사고 벤치의 덱 밖 것은 판다."""
+    from meta.human_bot import HumanPolicy
+
+    def policy(on=True):
+        pol = HumanPolicy(None, None, [], random.Random(0), knobs={'early_chosen': True, 'trade_chosen': on})
+        pol.set_board(SHARPSHOOTERS)
+        pol.last_round = 21
+        return pol
+    assert 'irelia' not in SHARPSHOOTERS['units'] and 'vi' not in SHARPSHOOTERS['units']
+    shop = ['fiora', 'irelia_enlightened_c', 'fiora', 'fiora', 'fiora']
+    p = full_board(SHOOTERS4, bench_names=())  # 레벨 8, 30골드, 1성 넷으로 꽉 찬 보드
+    assert policy().buy(p, shop, OPEN) == '3_1'  # 이렐리아 2성(값 9)이 1성 1코스트(값 1)보다 세다
+    assert policy(on=False).buy(p, shop, OPEN) is None  # 끄면 4-1부터는 덱 유닛의 것만 산다
+    assert policy().buy(p, ['fiora', 'vi_brawler_c', 'fiora', 'fiora', 'fiora'], OPEN) is None  # 2코스트 덱 밖 것은 사지 않는다
+    p.gold = 8
+    assert policy().buy(p, shop, OPEN) is None  # 9골드가 없다
+    p.gold, p.level = 30, 7
+    assert policy().buy(p, shop, OPEN) is None  # 레벨 7
+    p.level, p.chosen = 8, 'dusk'
+    assert policy().buy(p, shop, OPEN) is None  # 이미 들고 있다
+
+    def held(level=8):
+        q = full_board(SHOOTERS4, bench_names=('irelia',))
+        q.bench[0].stars, q.bench[0].chosen, q.chosen, q.level = 2, 'enlightened', 'enlightened', level
+        return q
+    assert policy().host(held()) == '5_0_28' and 'irelia' in policy().wanted(held())  # 값이 가장 작은 니달리(칸 0)와 바꿔 올리고 지킨다
+    assert policy(on=False).host(held()) is None and 'irelia' not in policy(on=False).wanted(held())
+    assert policy(on=False).sell_chosen(held()) == '4_28'
+    assert policy().host(held(7)) is None and 'irelia' not in policy().wanted(held(7)) and policy().sell_chosen(held(7)) == '4_28'
+
 
 if __name__ == '__main__':
     for name, test in list(globals().items()):
