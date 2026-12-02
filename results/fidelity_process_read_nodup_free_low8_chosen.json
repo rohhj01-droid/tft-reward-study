@@ -1,0 +1,1002 @@
+{
+ "kind": "process_read",
+ "arm": "nodup+free+low8+chosen",
+ "games": 400,
+ "against": null,
+ "fights_not_matching_hp": 23,
+ "a": {
+  "by_stage": {
+   "4": {
+    "share": {
+     "real": 0.0333,
+     "sim": 0.0803,
+     "se": 0.0041,
+     "apart": false
+    },
+    "level_8_up": {
+     "real": 0.2479,
+     "sim": 0.3696,
+     "se": 0.031,
+     "apart": true
+    },
+    "units_per_board": {
+     "real": 6.917,
+     "sim": 6.9844,
+     "se": 0.0608,
+     "apart": false
+    },
+    "four_two_star_share": {
+     "real": 0.2115,
+     "sim": 0.0852,
+     "se": 0.0132,
+     "apart": true
+    },
+    "five_per_board": {
+     "real": 0.5409,
+     "sim": 0.1984,
+     "se": 0.0291,
+     "apart": false
+    },
+    "level_9": {
+     "real": 0.0002,
+     "sim": 0.0,
+     "se": 0.0,
+     "apart": false
+    },
+    "five_two_star_share": {
+     "real": 0.0357,
+     "sim": 0.0,
+     "se": 0.0,
+     "apart": false
+    },
+    "gold_left": {
+     "real": 13.9973,
+     "sim": 0.6576,
+     "se": 0.0725,
+     "apart": null
+    },
+    "three_star_per_board": {
+     "real": 0.1802,
+     "sim": 0.2257,
+     "se": 0.0297,
+     "apart": null
+    },
+    "items_on_board": {
+     "real": 8.6952,
+     "sim": 8.7743,
+     "se": 0.1039,
+     "apart": null
+    },
+    "chosen_on_board": {
+     "real": 0.6943,
+     "sim": 0.7198,
+     "se": 0.0273,
+     "apart": null
+    },
+    "chosen_four_on_board": {
+     "real": 0.0966,
+     "sim": 0.0117,
+     "se": 0.0066,
+     "apart": null
+    },
+    "chosen_five_on_board": {
+     "real": 0.0,
+     "sim": 0.0,
+     "se": 0.0,
+     "apart": null
+    }
+   },
+   "5": {
+    "share": {
+     "real": 0.3213,
+     "sim": 0.4097,
+     "se": 0.0068,
+     "apart": true
+    },
+    "level_8_up": {
+     "real": 0.8032,
+     "sim": 0.7346,
+     "se": 0.0128,
+     "apart": false
+    },
+    "units_per_board": {
+     "real": 7.7323,
+     "sim": 7.5713,
+     "se": 0.0216,
+     "apart": false
+    },
+    "four_two_star_share": {
+     "real": 0.5214,
+     "sim": 0.3049,
+     "se": 0.0086,
+     "apart": true
+    },
+    "five_per_board": {
+     "real": 1.4966,
+     "sim": 1.0252,
+     "se": 0.0331,
+     "apart": false
+    },
+    "level_9": {
+     "real": 0.0273,
+     "sim": 0.0,
+     "se": 0.0,
+     "apart": false
+    },
+    "five_two_star_share": {
+     "real": 0.1385,
+     "sim": 0.0186,
+     "se": 0.0037,
+     "apart": true
+    },
+    "gold_left": {
+     "real": 5.7213,
+     "sim": 0.4966,
+     "se": 0.0144,
+     "apart": null
+    },
+    "three_star_per_board": {
+     "real": 0.3076,
+     "sim": 0.3112,
+     "se": 0.0172,
+     "apart": null
+    },
+    "items_on_board": {
+     "real": 13.6002,
+     "sim": 11.9001,
+     "se": 0.069,
+     "apart": null
+    },
+    "chosen_on_board": {
+     "real": 0.8284,
+     "sim": 0.7033,
+     "se": 0.0128,
+     "apart": null
+    },
+    "chosen_four_on_board": {
+     "real": 0.314,
+     "sim": 0.0648,
+     "se": 0.0069,
+     "apart": null
+    },
+    "chosen_five_on_board": {
+     "real": 0.0102,
+     "sim": 0.0,
+     "se": 0.0,
+     "apart": null
+    }
+   },
+   "6": {
+    "share": {
+     "real": 0.5322,
+     "sim": 0.405,
+     "se": 0.0094,
+     "apart": true
+    },
+    "level_8_up": {
+     "real": 0.9716,
+     "sim": 0.909,
+     "se": 0.0075,
+     "apart": false
+    },
+    "units_per_board": {
+     "real": 8.2209,
+     "sim": 7.8565,
+     "se": 0.0132,
+     "apart": false
+    },
+    "four_two_star_share": {
+     "real": 0.7735,
+     "sim": 0.6502,
+     "se": 0.0105,
+     "apart": true
+    },
+    "five_per_board": {
+     "real": 2.4185,
+     "sim": 2.6404,
+     "se": 0.0447,
+     "apart": false
+    },
+    "level_9": {
+     "real": 0.2949,
+     "sim": 0.0231,
+     "se": 0.0041,
+     "apart": true
+    },
+    "five_two_star_share": {
+     "real": 0.4089,
+     "sim": 0.0921,
+     "se": 0.005,
+     "apart": true
+    },
+    "gold_left": {
+     "real": 3.9582,
+     "sim": 4.402,
+     "se": 0.2508,
+     "apart": null
+    },
+    "three_star_per_board": {
+     "real": 0.5464,
+     "sim": 0.5116,
+     "se": 0.021,
+     "apart": null
+    },
+    "items_on_board": {
+     "real": 18.0503,
+     "sim": 15.6875,
+     "se": 0.0718,
+     "apart": null
+    },
+    "chosen_on_board": {
+     "real": 0.9466,
+     "sim": 0.814,
+     "se": 0.0105,
+     "apart": null
+    },
+    "chosen_four_on_board": {
+     "real": 0.3464,
+     "sim": 0.1265,
+     "se": 0.0094,
+     "apart": null
+    },
+    "chosen_five_on_board": {
+     "real": 0.111,
+     "sim": 0.0,
+     "se": 0.0,
+     "apart": null
+    }
+   },
+   "7": {
+    "share": {
+     "real": 0.1107,
+     "sim": 0.105,
+     "se": 0.0066,
+     "apart": false
+    },
+    "level_8_up": {
+     "real": 0.9962,
+     "sim": 0.9464,
+     "se": 0.0123,
+     "apart": false
+    },
+    "units_per_board": {
+     "real": 8.5698,
+     "sim": 8.1071,
+     "se": 0.0318,
+     "apart": false
+    },
+    "four_two_star_share": {
+     "real": 0.8779,
+     "sim": 0.7929,
+     "se": 0.0207,
+     "apart": false
+    },
+    "five_per_board": {
+     "real": 3.1545,
+     "sim": 3.5923,
+     "se": 0.0856,
+     "apart": false
+    },
+    "level_9": {
+     "real": 0.6321,
+     "sim": 0.2083,
+     "se": 0.0227,
+     "apart": true
+    },
+    "five_two_star_share": {
+     "real": 0.6933,
+     "sim": 0.2113,
+     "se": 0.0128,
+     "apart": true
+    },
+    "gold_left": {
+     "real": 3.6493,
+     "sim": 7.1399,
+     "se": 0.7014,
+     "apart": null
+    },
+    "three_star_per_board": {
+     "real": 0.8041,
+     "sim": 0.75,
+     "se": 0.0503,
+     "apart": null
+    },
+    "items_on_board": {
+     "real": 21.3157,
+     "sim": 19.2232,
+     "se": 0.1569,
+     "apart": null
+    },
+    "chosen_on_board": {
+     "real": 0.9852,
+     "sim": 0.872,
+     "se": 0.0172,
+     "apart": null
+    },
+    "chosen_four_on_board": {
+     "real": 0.2702,
+     "sim": 0.128,
+     "se": 0.0182,
+     "apart": null
+    },
+    "chosen_five_on_board": {
+     "real": 0.2267,
+     "sim": 0.003,
+     "se": 0.003,
+     "apart": null
+    }
+   }
+  },
+  "first_apart": [
+   4,
+   "level_8_up"
+  ],
+  "winner": {
+   "level_8_up": {
+    "real": 0.9971,
+    "sim": 0.9625,
+    "se": 0.0094,
+    "apart": false
+   },
+   "units_per_board": {
+    "real": 8.636,
+    "sim": 8.04,
+    "se": 0.0266,
+    "apart": true
+   },
+   "four_two_star_share": {
+    "real": 0.8445,
+    "sim": 0.7643,
+    "se": 0.0179,
+    "apart": false
+   },
+   "five_per_board": {
+    "real": 3.314,
+    "sim": 3.285,
+    "se": 0.0828,
+    "apart": false
+   },
+   "level_9": {
+    "real": 0.6643,
+    "sim": 0.1525,
+    "se": 0.0181,
+    "apart": true
+   },
+   "five_two_star_share": {
+    "real": 0.6652,
+    "sim": 0.1804,
+    "se": 0.0108,
+    "apart": true
+   },
+   "gold_left": {
+    "real": 5.04,
+    "sim": 18.3725,
+    "se": 0.9422,
+    "apart": null
+   },
+   "three_star_per_board": {
+    "real": 0.685,
+    "sim": 0.8025,
+    "se": 0.0456,
+    "apart": null
+   },
+   "items_on_board": {
+    "real": 20.262,
+    "sim": 17.595,
+    "se": 0.1417,
+    "apart": null
+   },
+   "chosen_on_board": {
+    "real": 0.9833,
+    "sim": 0.8775,
+    "se": 0.0162,
+    "apart": null
+   },
+   "chosen_four_on_board": {
+    "real": 0.2871,
+    "sim": 0.14,
+    "se": 0.0173,
+    "apart": null
+   },
+   "chosen_five_on_board": {
+    "real": 0.2705,
+    "sim": 0.0025,
+    "se": 0.0024,
+    "apart": null
+   }
+  },
+  "ended_by_stage_5": {
+   "real": 0.3571,
+   "sim": 0.49,
+   "se": 0.0057
+  }
+ },
+ "b": {
+  "per_board": {
+   "1": {
+    "short": 0.0675,
+    "dup": 0.0675,
+    "empty": 0.0,
+    "other": 0.0,
+    "boards_with_dup": 0.0575,
+    "boards_with_empty": 0.0,
+    "boards": 400
+   },
+   "all": {
+    "short": 0.0362,
+    "dup": 0.0362,
+    "empty": 0.0,
+    "other": 0.0,
+    "boards_with_dup": 0.0325,
+    "boards_with_empty": 0.0,
+    "boards": 3200
+   },
+   "level7": {
+    "short": 0.0712,
+    "dup": 0.0712,
+    "empty": 0.0,
+    "other": 0.0,
+    "boards_with_dup": 0.065,
+    "boards_with_empty": 0.0,
+    "boards": 646
+   },
+   "level8": {
+    "short": 0.0253,
+    "dup": 0.0253,
+    "empty": 0.0,
+    "other": 0.0,
+    "boards_with_dup": 0.0224,
+    "boards_with_empty": 0.0,
+    "boards": 2454
+   },
+   "level9": {
+    "short": 0.08,
+    "dup": 0.08,
+    "empty": 0.0,
+    "other": 0.0,
+    "boards_with_dup": 0.07,
+    "boards_with_empty": 0.0,
+    "boards": 100
+   }
+  },
+  "share_of_parts": {
+   "dup": 1.0,
+   "empty": 0.0,
+   "other": 0.0
+  },
+  "cause": "dup"
+ },
+ "c": {
+  "all": {
+   "seats": 2516,
+   "rounds": 7.389,
+   "shops": 29.643,
+   "rolled_gold": 44.632,
+   "exp_gold": 4.919,
+   "seen": 7.696,
+   "bought": 3.41,
+   "sold": 0.192,
+   "held_names": 2.946,
+   "held_copies": 4.226,
+   "bought_of_seen": 0.443,
+   "sold_of_bought": 0.0564,
+   "top_name_copies": {
+    "0": 0.1419,
+    "1": 0.337,
+    "2": 0.3227,
+    "3_up": 0.1983
+   }
+  },
+  "ended_stage_6_up": {
+   "seats": 1484,
+   "rounds": 9.811,
+   "shops": 38.698,
+   "rolled_gold": 57.987,
+   "exp_gold": 8.307,
+   "seen": 10.32,
+   "bought": 4.962,
+   "sold": 0.166,
+   "held_names": 3.933,
+   "held_copies": 5.889,
+   "bought_of_seen": 0.4808,
+   "sold_of_bought": 0.0334,
+   "top_name_copies": {
+    "0": 0.0519,
+    "1": 0.2338,
+    "2": 0.3942,
+    "3_up": 0.3201
+   }
+  },
+  "1": {
+   "seats": 381,
+   "rounds": 11.089,
+   "shops": 38.675,
+   "rolled_gold": 55.885,
+   "exp_gold": 16.577,
+   "seen": 10.992,
+   "bought": 5.898,
+   "sold": 0.173,
+   "held_names": 4.286,
+   "held_copies": 6.879,
+   "bought_of_seen": 0.5365,
+   "sold_of_bought": 0.0294,
+   "top_name_copies": {
+    "0": 0.0315,
+    "1": 0.1916,
+    "2": 0.3071,
+    "3_up": 0.4698
+   }
+  }
+ },
+ "d": {
+  "curves": {
+   "1-2": {
+    "2-1": {
+     "alive": 1.0,
+     "hp_with_dead_as_0": 100.0,
+     "level": 3.0,
+     "gold": 10.8
+    },
+    "3-1": {
+     "alive": 1.0,
+     "hp_with_dead_as_0": 89.88,
+     "level": 5.0,
+     "gold": 47.48
+    },
+    "4-1": {
+     "alive": 1.0,
+     "hp_with_dead_as_0": 76.44,
+     "level": 5.906,
+     "gold": 60.38
+    },
+    "5-1": {
+     "alive": 1.0,
+     "hp_with_dead_as_0": 61.28,
+     "level": 7.649,
+     "gold": 38.3
+    },
+    "6-1": {
+     "alive": 1.0,
+     "hp_with_dead_as_0": 43.88,
+     "level": 7.885,
+     "gold": 29.86
+    }
+   },
+   "3-4": {
+    "2-1": {
+     "alive": 1.0,
+     "hp_with_dead_as_0": 100.0,
+     "level": 3.0,
+     "gold": 10.71
+    },
+    "3-1": {
+     "alive": 1.0,
+     "hp_with_dead_as_0": 87.72,
+     "level": 5.0,
+     "gold": 47.11
+    },
+    "4-1": {
+     "alive": 1.0,
+     "hp_with_dead_as_0": 69.64,
+     "level": 5.923,
+     "gold": 60.75
+    },
+    "5-1": {
+     "alive": 1.0,
+     "hp_with_dead_as_0": 48.47,
+     "level": 7.616,
+     "gold": 34.41
+    },
+    "6-1": {
+     "alive": 0.8525,
+     "hp_with_dead_as_0": 18.58,
+     "level": 7.826,
+     "gold": 15.23
+    }
+   },
+   "5-6": {
+    "2-1": {
+     "alive": 1.0,
+     "hp_with_dead_as_0": 100.0,
+     "level": 3.0,
+     "gold": 10.82
+    },
+    "3-1": {
+     "alive": 1.0,
+     "hp_with_dead_as_0": 85.51,
+     "level": 5.0,
+     "gold": 46.59
+    },
+    "4-1": {
+     "alive": 1.0,
+     "hp_with_dead_as_0": 61.61,
+     "level": 5.918,
+     "gold": 60.2
+    },
+    "5-1": {
+     "alive": 0.9975,
+     "hp_with_dead_as_0": 32.45,
+     "level": 7.534,
+     "gold": 24.82
+    },
+    "6-1": {
+     "alive": 0.1875,
+     "hp_with_dead_as_0": 2.1,
+     "level": 7.787,
+     "gold": 8.58
+    }
+   },
+   "7-8": {
+    "2-1": {
+     "alive": 1.0,
+     "hp_with_dead_as_0": 99.99,
+     "level": 3.0,
+     "gold": 10.78
+    },
+    "3-1": {
+     "alive": 1.0,
+     "hp_with_dead_as_0": 81.69,
+     "level": 5.0,
+     "gold": 46.58
+    },
+    "4-1": {
+     "alive": 1.0,
+     "hp_with_dead_as_0": 49.09,
+     "level": 5.875,
+     "gold": 61.51
+    },
+    "5-1": {
+     "alive": 0.6813,
+     "hp_with_dead_as_0": 11.73,
+     "level": 7.519,
+     "gold": 14.51
+    },
+    "6-1": {
+     "alive": 0.0,
+     "hp_with_dead_as_0": 0.0,
+     "level": 0.0,
+     "gold": 0.0
+    }
+   }
+  },
+  "first_stage_hp_gap_over_10": {
+   "3-4": "5-1",
+   "5-6": "4-1",
+   "7-8": "4-1"
+  },
+  "pvp_win_rate_by_stage": {
+   "1-2": {
+    "2": 0.6175,
+    "3": 0.6765,
+    "4": 0.6933,
+    "5": 0.7167,
+    "6": 0.633,
+    "7": 0.5167
+   },
+   "3-4": {
+    "2": 0.5417,
+    "3": 0.5675,
+    "4": 0.577,
+    "5": 0.5137,
+    "6": 0.2745,
+    "7": 0.0
+   },
+   "5-6": {
+    "2": 0.4693,
+    "3": 0.4537,
+    "4": 0.4499,
+    "5": 0.3181,
+    "6": 0.1154
+   },
+   "7-8": {
+    "2": 0.3693,
+    "3": 0.3013,
+    "4": 0.2661,
+    "5": 0.1529
+   }
+  },
+  "families": {
+   "other": {
+    "seats": 939,
+    "share": 0.2934,
+    "mean_place": 5.76,
+    "bottom2": 0.4452
+   },
+   "divine": {
+    "seats": 427,
+    "share": 0.1334,
+    "mean_place": 3.782,
+    "bottom2": 0.1944
+   },
+   "cultist": {
+    "seats": 380,
+    "share": 0.1187,
+    "mean_place": 3.789,
+    "bottom2": 0.1079
+   },
+   "dusk": {
+    "seats": 342,
+    "share": 0.1069,
+    "mean_place": 4.687,
+    "bottom2": 0.2602
+   },
+   "elderwood": {
+    "seats": 288,
+    "share": 0.09,
+    "mean_place": 3.833,
+    "bottom2": 0.1597
+   },
+   "warlord": {
+    "seats": 280,
+    "share": 0.0875,
+    "mean_place": 3.868,
+    "bottom2": 0.1214
+   },
+   "sharpshooter": {
+    "seats": 164,
+    "share": 0.0512,
+    "mean_place": 4.372,
+    "bottom2": 0.189
+   },
+   "ninja": {
+    "seats": 129,
+    "share": 0.0403,
+    "mean_place": 4.434,
+    "bottom2": 0.1783
+   },
+   "mystic": {
+    "seats": 101,
+    "share": 0.0316,
+    "mean_place": 3.901,
+    "bottom2": 0.1386
+   },
+   "duelist": {
+    "seats": 81,
+    "share": 0.0253,
+    "mean_place": 1.617,
+    "bottom2": 0.0123
+   },
+   "hunter": {
+    "seats": 46,
+    "share": 0.0144,
+    "mean_place": 4.196,
+    "bottom2": 0.1522
+   },
+   "brawler": {
+    "seats": 18,
+    "share": 0.0056,
+    "mean_place": 5.833,
+    "bottom2": 0.5556
+   },
+   "fortune": {
+    "seats": 5,
+    "share": 0.0016,
+    "mean_place": 6.8,
+    "bottom2": 0.6
+   }
+  }
+ },
+ "items": {
+  "4": {
+   "boards": 257,
+   "on_board": 8.77,
+   "idle": 1.63
+  },
+  "5": {
+   "boards": 1311,
+   "on_board": 11.9,
+   "idle": 2.22
+  },
+  "6": {
+   "boards": 1296,
+   "on_board": 15.69,
+   "idle": 2.45
+  },
+  "7": {
+   "boards": 336,
+   "on_board": 19.22,
+   "idle": 2.54
+  },
+  "place1": {
+   "boards": 400,
+   "on_board": 17.59,
+   "idle": 2.45
+  }
+ },
+ "out_rounds": {
+  "level_8_up": {
+   "4-1": {
+    "real": 0.0071,
+    "sim": 0.0,
+    "se": 0.0,
+    "seats": 8
+   },
+   "4-2": {
+    "real": 0.0588,
+    "sim": 0.0667,
+    "se": 0.0644,
+    "seats": 15
+   },
+   "4-3": {
+    "real": 0.1077,
+    "sim": 0.0789,
+    "se": 0.0437,
+    "seats": 38
+   },
+   "4-5": {
+    "real": 0.2425,
+    "sim": 0.2667,
+    "se": 0.0511,
+    "seats": 75
+   },
+   "4-6": {
+    "real": 0.3518,
+    "sim": 0.5868,
+    "se": 0.0448,
+    "seats": 121
+   },
+   "5-1": {
+    "real": 0.5981,
+    "sim": 0.6611,
+    "se": 0.0306,
+    "seats": 239
+   },
+   "5-2": {
+    "real": 0.7124,
+    "sim": 0.7373,
+    "se": 0.0276,
+    "seats": 255
+   },
+   "5-3": {
+    "real": 0.7889,
+    "sim": 0.6937,
+    "se": 0.0274,
+    "seats": 284
+   },
+   "5-5": {
+    "real": 0.8564,
+    "sim": 0.8021,
+    "se": 0.0235,
+    "seats": 288
+   },
+   "5-6": {
+    "real": 0.8941,
+    "sim": 0.7714,
+    "se": 0.0268,
+    "seats": 245
+   }
+  },
+  "chosen": {
+   "4-1": {
+    "real": 0.5674,
+    "sim": 0.5,
+    "se": 0.1768,
+    "seats": 8
+   },
+   "4-2": {
+    "real": 0.6569,
+    "sim": 0.9333,
+    "se": 0.0644,
+    "seats": 15
+   },
+   "4-3": {
+    "real": 0.6746,
+    "sim": 0.7895,
+    "se": 0.0661,
+    "seats": 38
+   },
+   "4-5": {
+    "real": 0.7027,
+    "sim": 0.7333,
+    "se": 0.0511,
+    "seats": 75
+   },
+   "4-6": {
+    "real": 0.7105,
+    "sim": 0.6777,
+    "se": 0.0425,
+    "seats": 121
+   },
+   "5-1": {
+    "real": 0.7307,
+    "sim": 0.6444,
+    "se": 0.031,
+    "seats": 239
+   },
+   "5-2": {
+    "real": 0.7769,
+    "sim": 0.6471,
+    "se": 0.0299,
+    "seats": 255
+   },
+   "5-3": {
+    "real": 0.8174,
+    "sim": 0.7465,
+    "se": 0.0258,
+    "seats": 284
+   },
+   "5-5": {
+    "real": 0.8521,
+    "sim": 0.75,
+    "se": 0.0255,
+    "seats": 288
+   },
+   "5-6": {
+    "real": 0.8816,
+    "sim": 0.7143,
+    "se": 0.0289,
+    "seats": 245
+   }
+  },
+  "stage4_level7": {
+   "real": {
+    "seats": 3859,
+    "gold": 16.74,
+    "rich": 0.2283
+   },
+   "sim": {
+    "seats": 162,
+    "gold": 0.67,
+    "rich": 0.0
+   }
+  }
+ },
+ "chosen": {
+  "hold_by_stage": {
+   "2": {
+    "sides": 16000,
+    "hold": 0.721,
+    "on_board": 0.7209
+   },
+   "3": {
+    "sides": 16000,
+    "hold": 0.9766,
+    "on_board": 0.9759
+   },
+   "4": {
+    "sides": 15772,
+    "hold": 0.8139,
+    "on_board": 0.8133
+   },
+   "5": {
+    "sides": 12138,
+    "hold": 0.7726,
+    "on_board": 0.7703
+   },
+   "6": {
+    "sides": 5463,
+    "hold": 0.8444,
+    "on_board": 0.8365
+   },
+   "7": {
+    "sides": 495,
+    "hold": 0.8949,
+    "on_board": 0.8828
+   }
+  },
+  "first_bought": {
+   "1": 0.3147,
+   "2": 0.5894,
+   "3": 0.0944,
+   "4": 0.0003,
+   "6": 0.0003,
+   "never": 0.0009
+  },
+  "sold_per_seat": 0.447
+ },
+ "real_families_mean_place": {
+  "brawler": 5.719,
+  "cultist": 4.603,
+  "divine": 4.334,
+  "duelist": 4.279,
+  "dusk": 4.405,
+  "elderwood": 4.611,
+  "fortune": 6.585,
+  "hunter": 4.812,
+  "mystic": 4.241,
+  "ninja": 4.122,
+  "other": 4.605,
+  "sharpshooter": 4.656,
+  "warlord": 4.3
+ }
+}
