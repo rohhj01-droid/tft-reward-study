@@ -350,6 +350,16 @@ def nine_arms_are_a_knob_on_top_of_the_textbook_test():
     assert parse(['--arm', 'b_all', '--everyone', '--out', 'x.json']).arm == 'b_all'
 
 
+def rule_candidate_arms_join_with_plus_test():
+    # 규칙 후보의 팔 이름은 '+'로 이어 함께 켠다. nine은 레벨 9 관문 규칙 b_all을 손잡이 nine에 넣는다(audit/fidelity.md 22절)
+    seat = lambda arm: lesson(arm)(None, None, [], random.Random(0)).knobs
+    on = seat('nodup+free+low8+chosen+trade+nine')
+    assert all(on[k] is True for k in ('no_dup', 'free_items', 'low_eight', 'early_chosen', 'trade_chosen')) and on['nine'] == 'b_all'
+    base = seat('nodup+free+low8+chosen+trade')
+    assert base['trade_chosen'] is True and base['nine'] is None and base['spend'] == KNOBS['spend']
+    assert parse(['--arm', 'nodup+free+low8+chosen+trade+nine', '--out', 'x.json']).arm == 'nodup+free+low8+chosen+trade+nine'
+
+
 def everyone_run_seats_the_arm_in_all_eight_seats_test():
     """--everyone: 여덟 자리 모두 그 팔이다. 판 전체의 모습(살아 있는 자리, 등수별 레벨)을 재려고 쓴다. 등수 차는 없다."""
     seed, rows, err = lesson_game((990006, 'stop', True))
