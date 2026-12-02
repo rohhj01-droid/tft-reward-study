@@ -358,6 +358,9 @@ def rule_candidate_arms_join_with_plus_test():
     base = seat('nodup+free+low8+chosen+trade')
     assert base['trade_chosen'] is True and base['nine'] is None and base['spend'] == KNOBS['spend']
     assert parse(['--arm', 'nodup+free+low8+chosen+trade+nine', '--out', 'x.json']).arm == 'nodup+free+low8+chosen+trade+nine'
+    five = seat('nodup+free+low8+chosen+trade+nine5')   # nine5는 관문을 5-2로 당긴 b_all5를 얹는다(audit/fidelity.md 25절)
+    assert five['nine'] == 'b_all5' and five['trade_chosen'] is True
+    assert parse(['--arm', 'nodup+free+low8+chosen+trade+nine5', '--out', 'x.json']).arm == 'nodup+free+low8+chosen+trade+nine5'
 
 
 def everyone_run_seats_the_arm_in_all_eight_seats_test():

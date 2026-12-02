@@ -436,6 +436,24 @@ def nine_knob_changes_level_8_numbers_from_stage_5_test():
     assert numbers(27, hp=35, nine='b_all') == numbers(27, hp=35)   # 체력 40 아래는 그대로
 
 
+def nine_b_all5_pulls_the_gate_to_5_2_test():
+    """손잡이 nine='b_all5': b_all과 같되 「안정과 상관없이 30을 남기고 경험치」가 6-1이 아니라 5-2부터 걸린다(audit/fidelity.md 25절)."""
+    from meta.human_bot import HumanPolicy
+
+    def numbers(slot, hp=50, **knobs):
+        p = item_player([Unit(name='garen', stars=2, items=[])], [])
+        p.level, p.gold, p.health, p.exp, p.max_level, p.win_streak = 8, 60, hp, 0, 9, 0
+        p.level_costs = [0, 2, 2, 6, 10, 20, 36, 56, 80, 100]
+        policy = HumanPolicy(None, SHARPSHOOTERS, [], random.Random(0), dict(spend='era', **knobs))
+        policy.mode = 'win'
+        return policy.macro_plan(p, slot)
+
+    assert numbers(22, nine='b_all5') == (9, 50, False) and numbers(22, nine='b_all') == numbers(22)   # 5-2: b_all5만 9로 간다
+    assert numbers(21, nine='b_all5') == numbers(21, nine='b_all')   # 5-1은 b_all과 같다
+    assert numbers(27, nine='b_all5') == numbers(27, nine='b_all') == (9, 50, False)   # 6-1부터는 둘이 같다
+    assert numbers(22, hp=35, nine='b_all5') == numbers(22, hp=35)   # 체력 40 아래는 그대로
+
+
 def nine_fast_keeps_going_to_level_9_once_started_test():
     """손잡이 nine='fast': 5-1~5-3에 시작 조건(체력 70 이상, 2연승 이상, 50골드 이상)을 한 번 만족하면, 그 자리는 연승이 끊기거나
     5-5가 지나도 레벨 9가 될 때까지 30을 남기고 경험치를 산다. 조건을 만족한 적이 없으면 교과서 그대로다."""
