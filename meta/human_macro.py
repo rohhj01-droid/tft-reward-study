@@ -21,8 +21,9 @@ FIRST_41, FIRST_SLOT, LAST_WAIT = 15, 18, 21  # 4-1, 4-5(여기부터 레벨 8 �
 LATE_ARMS = ('stop', 'keep30', 'low30', 'combo')
 LATE_KEEP = 30       # keep30·combo: 체력 20~39에서 남길 골드
 # 레벨 9 관문 규칙 후보(손잡이 nine, 팔의 뜻은 hra/spend_lesson.py 머리말)
-NINE_ARMS = ('carry1', 'stage6', 'fast', 'b_all', 'b_all5')
-ALL_NINE, GATE_5 = ('b_all', 'b_all5'), 22  # 셋을 함께 보는 팔들. b_all5는 「안정과 상관없이 9로」를 5-2부터 건다(audit/fidelity.md 25절)
+NINE_ARMS = ('carry1', 'stage6', 'fast', 'b_all', 'b_all5', 'b_reach')
+ALL_NINE, GATE_5 = ('b_all', 'b_all5', 'b_reach'), 22  # 셋을 함께 보는 팔들. b_all5는 「안정과 상관없이 9로」를 5-2부터 건다(audit/fidelity.md 25절)
+FROM_5 = ('b_all5', 'b_reach')  # b_reach는 b_all5에 「체력 20~39여도 가진 골드로 9에 닿으면 바로 올린다」를 얹는다(26절)
 NINE_KEEP, FAST_HP, FAST_LAST, STAGE_6 = 30, 70, 23, 27  # 레벨 9로 갈 때 남길 골드, fast를 시작하는 체력 하한·마지막 칸(5-3), 6-1
 FAST_GOLD = 50  # fast를 시작할 때 쥔 골드 하한(보고서 B4 시험값 50·70골드의 낮은 값. 70골드는 대조 기록에서 거의 없다)
 
@@ -171,16 +172,20 @@ def fast_start(arm, slot, level, gold, hp, streak, slow, k):
             and streak >= k['win_threshold'] and gold >= FAST_GOLD)
 
 
-def nine_plan(base, arm, slot, level, gold, hp, fast_on, steady, top2, slow, k):
+def nine_plan(base, arm, slot, level, gold, hp, fast_on, steady, top2, slow, k, need):
     """교과서의 (목표 레벨, 남길 골드, 경험치 우선) base를 레벨 9 관문 규칙 arm으로 고친다. 5-1부터 레벨 8, 체력 40 이상만 바꾼다.
     fast: 빠른 9를 시작한 자리(fast_on)는, stage6: 6-1부터는 안정과 상관없이 30을 남기고 경험치(레벨 8에서 리롤 안 함).
-    carry1: 가장 비싼 캐리가 2성이면(top2) 안정으로 친다. b_all: 셋을 함께. b_all5: b_all에서 stage6을 5-2부터 건다."""
+    carry1: 가장 비싼 캐리가 2성이면(top2) 안정으로 친다. b_all: 셋을 함께. b_all5: b_all에서 stage6을 5-2부터 건다.
+    b_reach: b_all5에 더해, 5-2부터 체력이 hp_all_in 이상 hp_low 미만이어도 가진 골드로 9에 닿으면(need는 모자란 경험치) 바로 올린다."""
+    if (arm == 'b_reach' and not slow and level == 8 and slot >= GATE_5 and k['hp_all_in'] <= hp < k['hp_low']
+            and gold >= 4 * math.ceil(need / 4)):
+        return 9, base[1], base[2]
     if arm is None or slow or level != 8 or slot < LAST_WAIT or hp < k['hp_low']:
         return base
     go9 = (9 if gold >= NINE_KEEP + 4 else base[0]), k['keep'], False
     if arm in ('fast', *ALL_NINE) and fast_on:
         return go9
-    if arm in ('stage6', *ALL_NINE) and slot >= (GATE_5 if arm == 'b_all5' else STAGE_6):
+    if arm in ('stage6', *ALL_NINE) and slot >= (GATE_5 if arm in FROM_5 else STAGE_6):
         return go9
     if arm in ('carry1', *ALL_NINE) and top2 and not steady:
         return base[0], k['keep'], True

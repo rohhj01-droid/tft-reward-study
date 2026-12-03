@@ -284,12 +284,13 @@ def nine_plan_changes_only_level_8_rounds_from_stage_5_with_health_40_test():
     carry1: 가장 비싼 4코스트 이하 캐리가 2성이면 안정으로 친다(50을 지키고 넘는 몫을 경험치로).
     stage6: 6-1(칸 27)부터 안정과 상관없이 30을 남기고 경험치를 산다(레벨 8에서 리롤하지 않는다).
     fast: 빠른 9를 시작한 자리(fast_on, fast_start가 정한다)는 라운드와 연승에 상관없이 레벨 9가 될 때까지 30을 남기고 경험치를 산다.
-    b_all: fast, stage6, carry1을 이 차례로 본다."""
+    b_all: fast, stage6, carry1을 이 차례로 본다.
+    b_reach만 체력 40 아래도 건드린다: 5-2부터 체력 20~39에서 가진 골드로 9에 닿으면(need는 모자란 경험치) 올린다(audit/fidelity.md 26절)."""
     from meta.human_macro import NINE_ARMS, nine_plan
     base = (8, 20, False)
 
-    def call(arm, slot=22, gold=60, hp=50, fast_on=False, steady=False, top2=False, level=8, slow=False):
-        return nine_plan(base, arm, slot, level, gold, hp, fast_on, steady, top2, slow, KNOBS)
+    def call(arm, slot=22, gold=60, hp=50, fast_on=False, steady=False, top2=False, level=8, slow=False, need=80):
+        return nine_plan(base, arm, slot, level, gold, hp, fast_on, steady, top2, slow, KNOBS, need)
 
     assert call(None) == base and call(None, fast_on=True, top2=True, slot=27) == base
     assert call('carry1') == base and call('carry1', top2=True) == (8, 50, True)
@@ -311,6 +312,10 @@ def nine_plan_changes_only_level_8_rounds_from_stage_5_with_health_40_test():
         for kw in ({'level': 7}, {'level': 9}, {'slow': True}):
             assert call(arm, slot=27, hp=70, top2=True, fast_on=True, **kw) == base   # 레벨 8이 아니거나 느린 리롤 덱은 그대로
     assert call('carry1', top2=True, hp=40) == (8, 50, True) and call('stage6', slot=27, hp=40) == (9, 50, False)   # 체력 40은 걸린다
+    assert call('b_reach', hp=39, need=60) == (9, 20, False) and call('b_reach', hp=39, need=61) == base   # 60골드로 닿을 때만 올린다
+    assert call('b_reach', hp=20, need=60) == (9, 20, False) and call('b_reach', hp=19, need=60) == base   # 체력 20 아래는 그대로
+    assert call('b_reach', slot=21, hp=39, need=60) == base and call('b_all5', hp=39, need=60) == base   # 5-1과 b_all5는 그대로
+    assert call('b_reach', hp=39, need=60, slow=True) == base and call('b_reach', hp=39, need=60, level=7) == base
 
 
 def fast_start_needs_5_1_to_5_3_level_8_health_70_two_wins_and_50_gold_test():
@@ -361,6 +366,8 @@ def rule_candidate_arms_join_with_plus_test():
     five = seat('nodup+free+low8+chosen+trade+nine5')   # nine5는 관문을 5-2로 당긴 b_all5를 얹는다(audit/fidelity.md 25절)
     assert five['nine'] == 'b_all5' and five['trade_chosen'] is True
     assert parse(['--arm', 'nodup+free+low8+chosen+trade+nine5', '--out', 'x.json']).arm == 'nodup+free+low8+chosen+trade+nine5'
+    assert seat('nodup+free+low8+chosen+trade+reach9')['nine'] == 'b_reach'   # reach9는 b_all5에 「닿으면 체력이 낮아도 9로」를 얹는다(audit/fidelity.md 26절)
+    assert parse(['--arm', 'nodup+free+low8+chosen+trade+reach9', '--out', 'x.json']).arm == 'nodup+free+low8+chosen+trade+reach9'
 
 
 def everyone_run_seats_the_arm_in_all_eight_seats_test():

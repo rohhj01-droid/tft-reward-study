@@ -481,7 +481,7 @@ class HumanPolicy(DeckPolicy):
         if nine and board:
             self.fast9 = self.fast9 or fast_start(nine, game_round, player.level, player.gold, hp, player.win_streak, slow, self.knobs)
             numbers = nine_plan(numbers, nine, game_round, player.level, player.gold, hp, self.fast9, steady,
-                                top_carry2(player, board), slow, self.knobs)
+                                top_carry2(player, board), slow, self.knobs, need=need())
         return numbers
 
     def macro(self, player, game_round):

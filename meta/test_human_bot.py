@@ -454,6 +454,28 @@ def nine_b_all5_pulls_the_gate_to_5_2_test():
     assert numbers(22, hp=35, nine='b_all5') == numbers(22, hp=35)   # 체력 40 아래는 그대로
 
 
+def nine_b_reach_levels_to_9_at_low_hp_when_gold_covers_it_test():
+    """손잡이 nine='b_reach': b_all5와 같되, 5-2부터 레벨 8인 보통 덱 자리가 체력 20~39여도 가진 골드로 레벨 9에 닿으면 바로 올린다
+    (audit/fidelity.md 26절). 닿지 않으면 교과서 그대로 굴린다."""
+    from meta.human_bot import HumanPolicy
+
+    def numbers(slot, hp, gold, exp, **knobs):
+        p = item_player([Unit(name='garen', stars=2, items=[])], [])
+        p.level, p.gold, p.health, p.exp, p.max_level, p.win_streak = 8, gold, hp, exp, 9, 0
+        p.level_costs = [0, 2, 2, 6, 10, 20, 36, 56, 80, 100]
+        policy = HumanPolicy(None, SHARPSHOOTERS, [], random.Random(0), dict(spend='era', **knobs))
+        policy.mode = 'win'
+        return policy.macro_plan(p, slot)
+
+    low = numbers(24, 35, 40, 44)   # 5-5, 체력 35, 40골드, 경험치 36 모자람: 교과서는 굴린다
+    assert low[0] == 8 and numbers(24, 35, 40, 44, nine='b_all5') == low   # b_all5는 체력 40 아래를 그대로 둔다
+    assert numbers(24, 35, 40, 44, nine='b_reach') == (9, *low[1:])   # 36골드로 닿으니 9로 올린다(남길 골드는 그대로)
+    assert numbers(24, 35, 32, 44, nine='b_reach') == numbers(24, 35, 32, 44)   # 골드가 모자라면 그대로
+    assert numbers(24, 15, 40, 44, nine='b_reach') == numbers(24, 15, 40, 44)   # 체력 20 아래(다 굴리는 자리)는 그대로
+    assert numbers(21, 35, 40, 44, nine='b_reach') == numbers(21, 35, 40, 44)   # 5-1은 그대로
+    assert numbers(24, 50, 60, 0, nine='b_reach') == numbers(24, 50, 60, 0, nine='b_all5') == (9, 50, False)   # 체력 40 이상은 b_all5와 같다
+
+
 def nine_fast_keeps_going_to_level_9_once_started_test():
     """손잡이 nine='fast': 5-1~5-3에 시작 조건(체력 70 이상, 2연승 이상, 50골드 이상)을 한 번 만족하면, 그 자리는 연승이 끊기거나
     5-5가 지나도 레벨 9가 될 때까지 30을 남기고 경험치를 산다. 조건을 만족한 적이 없으면 교과서 그대로다."""
