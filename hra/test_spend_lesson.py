@@ -371,6 +371,9 @@ def rule_candidate_arms_join_with_plus_test():
     many = seat('nodup+free+low8+chosen+trade+reach9+many')   # many는 한 상점에서 여러 개를 사게 한다(손잡이 buy_many, audit/fidelity.md 27절)
     assert many['buy_many'] is True and many['nine'] == 'b_reach' and seat('nodup+free+low8+chosen+trade+reach9')['buy_many'] is False
     assert parse(['--arm', 'nodup+free+low8+chosen+trade+reach9+many', '--out', 'x.json']).arm == 'nodup+free+low8+chosen+trade+reach9+many'
+    roll = seat('nodup+free+low8+chosen+trade+reach9+many+roll9')   # roll9는 레벨 9에서 10골드까지 굴리게 한다(손잡이 floor_9, audit/fidelity.md 28절)
+    assert roll['floor_9'] == 10 and roll['buy_many'] is True and roll['nine'] == 'b_reach' and many['floor_9'] is None
+    assert parse(['--arm', 'nodup+free+low8+chosen+trade+reach9+many+roll9', '--out', 'x.json']).arm == 'nodup+free+low8+chosen+trade+reach9+many+roll9'
 
 
 def everyone_run_seats_the_arm_in_all_eight_seats_test():
