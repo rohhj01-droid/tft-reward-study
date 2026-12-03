@@ -66,6 +66,9 @@ KNOBS = {'win_threshold': 2, 'lose_hp': 50, 'keep': 50, 'floor_41': 20, 'floor_4
          # 선택받은 자를 바꿔 드는 규칙 후보(HumanPolicy.trade·hire, audit/fidelity.md 21절): 보통 덱이 레벨 8부터 굴리는 턴에 2코스트 이하
          # 선택받은 자를 한 번 팔고, 레벨 8부터 선택받은 자가 없으면 3코스트 이상은 덱 밖이어도 지금 보드가 세질 때 사서 든다
          'trade_chosen': False,
+         # 레벨 9에서 5코스트 선택받은 자를 기다리는 규칙 후보(HumanPolicy.trade·hunting, audit/fidelity.md 30절): 보통 덱이 레벨 9이고 체력이
+         # 넉넉하면(hp_low 이상) 3코스트 이하 선택받은 자를 한 번 팔고, 체력이 넉넉한 동안은 5코스트 선택받은 자만 산다. trade_chosen 위에서 쓴다
+         'five_chosen': False,
          # 한 상점에서 여러 개 사기(shop_mask, audit/fidelity.md 27절): 시뮬레이터의 구매 가능 표시는 상점에서 하나를 사면 다섯 칸이 모두
          # 꺼져서 한 상점에서 하나만 살 수 있다. 켜면 표시를 실제 상태로 다시 셈한다
          'buy_many': False,
@@ -132,6 +135,7 @@ class HumanPolicy(DeckPolicy):
         self.moves, self.mode, self.rebuilt, self.switches, self.last_round = {}, None, False, 0, None
         self.rebuilt_at = None  # 연패형이 보드를 세운 라운드(그 라운드에만 리롤한다)
         self.traded = False  # 손잡이 trade_chosen: 이 판에서 싼 선택받은 자를 이미 팔았나
+        self.traded9 = False  # 손잡이 five_chosen: 이 판에서 레벨 9에 선택받은 자를 이미 팔았나
         self.fast9 = False  # 레벨 9 관문 후보 fast·b_all: 이 자리가 「빠른 9」를 시작했나(meta/human_macro.fast_start)
         self._seen_dup = None  # 손잡이 no_dup이 이 라운드에 이미 본 (보드, 벤치). 속도
         self._seen_board = self._seen_shop = None  # 4-1 전 후반 덱 규칙이 이 라운드에 이미 본 (보드·벤치), (상점·골드·보드). 속도
@@ -271,22 +275,41 @@ class HumanPolicy(DeckPolicy):
 
     def trade(self, player, game_round):
         """손잡이 trade_chosen(audit/fidelity.md 21절): 보통 덱이 레벨 8부터 굴리는 턴에 든 선택받은 자가 2코스트 이하이면(3성은 빼고)
-        굴리기 전에 판다. 한 판에 한 번이다. 판 뒤에는 hire가 레벨 8부터 덱 밖 것도 사서 다시 든다."""
-        if (self.traded or self.slow or not self.board or player.level < 8 or not player.chosen
-                or self.macro(player, game_round) != '2'):
+        굴리기 전에 판다. 한 판에 한 번이다. 판 뒤에는 hire가 레벨 8부터 덱 밖 것도 사서 다시 든다.
+        손잡이 five_chosen(30절): 레벨 9이고 체력이 hp_low 이상이면 3코스트 이하인 것을(3성은 빼고) 한 번 더 판다."""
+        if self.slow or not self.board or player.level < 8 or not player.chosen:
             return None
         spots = [(x_y_to_1d_coord(x, y), u) for x, y, u in board_units(player)] + [(28 + i, u) for i, u in enumerate(player.bench) if u]
+        if (self.knobs['five_chosen'] and not self.traded9 and player.level >= 9
+                and player.health >= self.knobs['hp_low']):  # 30절: 굴리는 턴이 아니어도 판다
+            for spot, u in spots:
+                if u.chosen and COST[u.name] <= 3 and u.stars < 3:
+                    self.traded9 = True
+                    return f'4_{spot}'
+        if self.traded or self.macro(player, game_round) != '2':
+            return None
         for spot, u in spots:
             if u.chosen and COST[u.name] <= 2 and u.stars < 3:
                 self.traded = True
                 return f'4_{spot}'
         return None
 
+    def hunting(self, player):
+        """손잡이 five_chosen(audit/fidelity.md 30절): 레벨 9에서 선택받은 자를 판 뒤 5코스트 선택받은 자를 기다리는 중인가. 체력이
+        hp_low 아래로 내려가면 그만 기다리고 평소대로 든다."""
+        return (self.knobs['five_chosen'] and self.traded9 and not player.chosen and player.level >= 9
+                and player.health >= self.knobs['hp_low'])
+
     def buy(self, player, shop, mask):
         """목표 덱이 없으면 짝·두루 들어가는 유닛·처음 본 선택받은 자를, 있으면 덱 유닛·덱 유닛의 선택받은 자(특성
         상관없이), 레벨 8부터는 덱 밖 5코스트(human_five.pick_five)를 사고 4-1 전까지는 보드 유닛의 짝도 산다(후반 덱은
         벤치 유닛의 짝도, 설계 10절).
         덱의 계열이 모자라면 아직 없는 계열 유닛을 맨 먼저 사고, 덱 밖 5코스트는 사지 않는다(설계 9절)."""
+        if self.hunting(player):  # 기다리는 동안 더 싼 선택받은 자 칸은 살 수 없는 것으로 본다
+            mask = list(mask)
+            for i, unit in enumerate(shop):
+                if unit and unit.endswith('_c') and COST[unit.split('_')[0]] < 5:
+                    mask[47 + i] = [0, *mask[47 + i][1:]]
         i = self.hire(player, shop, mask) if self.knobs['early_chosen'] else None
         if i is not None:
             return '3_' + str(i)

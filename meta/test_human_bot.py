@@ -1326,6 +1326,64 @@ def buy_many_reads_the_shop_itself_when_the_simulator_mask_closes_it_after_one_p
     assert not full.default_policy(12, shop, closed).startswith('3_')  # 벤치가 차면 안 산다(시뮬레이터 규칙 그대로)
 
 
+def five_chosen_sells_a_cheap_chosen_once_at_level_nine_when_healthy_test():
+    """손잡이 five_chosen(audit/fidelity.md 30절): 보통 덱이 레벨 9이고 체력이 40 이상이면 든 선택받은 자가 3코스트 이하일 때(3성은 빼고)
+    한 번 판다(5코스트 선택받은 자를 기다리려고). 굴리는 턴이 아니어도 판다. 4코스트, 체력 40 미만, 레벨 8, 느린 리롤 덱은 팔지 않는다.
+    손잡이를 끄면(기본) 팔지 않는다."""
+    from meta.human_bot import KNOBS, HumanPolicy
+    from meta.lobby import BOARDS
+    assert KNOBS['five_chosen'] is False
+
+    def policy(on=True, board=SHARPSHOOTERS):
+        pol = HumanPolicy(None, None, [], random.Random(0), knobs={'early_chosen': True, 'trade_chosen': True, 'five_chosen': on})
+        pol.set_board(board)
+        pol.mode, pol.last_round = 'win', 27
+        return pol
+
+    def held(name, health=80, level=9, names=SHOOTERS4):
+        p = full_board(names, bench_names=(), chosen=(name,))
+        p.chosen, p.health, p.level = 'sharpshooter', health, level
+        return p
+    p, pol = held('jinx'), policy()
+    assert pol.macro(p, 27) != '2'  # 체력 80, 30골드: 굴리는 턴이 아니다
+    assert pol.trade(p, 27) == '4_12'  # 3코스트 징크스(칸 12)를 판다
+    assert pol.trade(p, 27) is None  # 한 판에 한 번만
+    assert policy(on=False).trade(held('jinx'), 27) is None  # 끄면 둔다
+    assert policy().trade(held('jinx', health=39), 27) is None  # 체력 40 미만
+    assert policy().trade(held('jinx', level=8), 27) is None  # 레벨 8
+    assert policy().trade(held('jhin', names=['nidalee', 'vayne', 'teemo', 'jhin']), 27) is None  # 4코스트는 둔다
+    three = held('jinx')
+    three.board[3][0].stars = 3
+    assert policy().trade(three, 27) is None  # 3성은 둔다
+    assert policy(board=next(b for b in BOARDS if b['slow'])).trade(held('jinx'), 27) is None  # 느린 리롤 덱
+
+
+def five_chosen_waits_for_a_five_cost_chosen_test():
+    """손잡이 five_chosen(audit/fidelity.md 30절): 레벨 9에서 선택받은 자를 판 뒤 체력이 40 이상인 동안은 5코스트 선택받은 자만 산다. 더 싼
+    선택받은 자는 덱 유닛의 것이어도 지나친다. 체력이 40 아래로 내려가면 평소대로 다시 든다. 판 적이 없거나 손잡이를 끄면 평소대로다."""
+    from meta.human_bot import HumanPolicy
+
+    def policy(on=True, sold=True):
+        pol = HumanPolicy(None, None, [], random.Random(0), knobs={'early_chosen': True, 'trade_chosen': True, 'five_chosen': on})
+        pol.set_board(SHARPSHOOTERS)
+        pol.last_round, pol.traded9 = 27, sold
+        return pol
+
+    def seat(health=80):
+        p = full_board(SHOOTERS4, bench_names=())
+        p.level, p.health = 9, health
+        return p
+    cheap = ['fiora', 'jinx_sharpshooter_c', 'fiora', 'fiora', 'fiora']  # 덱 유닛의 3코스트 선택받은 자
+    assert policy().buy(seat(), cheap, OPEN) is None  # 기다린다
+    assert policy(sold=False).buy(seat(), cheap, OPEN) == '3_1'  # 판 적이 없으면 평소대로 산다
+    assert policy(on=False).buy(seat(), cheap, OPEN) == '3_1'  # 끄면 평소대로 산다
+    assert policy().buy(seat(health=39), cheap, OPEN) == '3_1'  # 체력이 40 아래면 기다리지 않는다
+    assert policy().buy(seat(), ['fiora', 'yone_exile_c', 'fiora', 'fiora', 'fiora'], OPEN) == '3_1'  # 5코스트 선택받은 자는 산다
+    gone = list(OPEN)
+    gone[47] = [0, *OPEN[47][1:]]
+    assert policy().buy(seat(), [None, 'jinx_sharpshooter_c', 'fiora', 'fiora', 'fiora'], gone) is None  # 이미 사서 빈 칸이 있어도 된다
+
+
 if __name__ == '__main__':
     for name, test in list(globals().items()):
         if name.endswith('_test'):

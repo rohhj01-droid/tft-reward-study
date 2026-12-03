@@ -374,6 +374,9 @@ def rule_candidate_arms_join_with_plus_test():
     roll = seat('nodup+free+low8+chosen+trade+reach9+many+roll9')   # roll9는 레벨 9에서 10골드까지 굴리게 한다(손잡이 floor_9, audit/fidelity.md 28절)
     assert roll['floor_9'] == 10 and roll['buy_many'] is True and roll['nine'] == 'b_reach' and many['floor_9'] is None
     assert parse(['--arm', 'nodup+free+low8+chosen+trade+reach9+many+roll9', '--out', 'x.json']).arm == 'nodup+free+low8+chosen+trade+reach9+many+roll9'
+    five = seat('nodup+free+low8+chosen+trade+reach9+many+five')   # five는 레벨 9에서 5코스트 선택받은 자를 기다리게 한다(손잡이 five_chosen, audit/fidelity.md 30절)
+    assert five['five_chosen'] is True and five['trade_chosen'] is True and five['floor_9'] is None and many['five_chosen'] is False
+    assert parse(['--arm', 'nodup+free+low8+chosen+trade+reach9+many+five', '--out', 'x.json']).arm == 'nodup+free+low8+chosen+trade+reach9+many+five'
 
 
 def everyone_run_seats_the_arm_in_all_eight_seats_test():
