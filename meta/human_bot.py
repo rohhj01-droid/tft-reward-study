@@ -13,6 +13,7 @@ from collections import Counter, defaultdict
 from types import SimpleNamespace
 
 from analysis.battle import corner_positions
+from Simulator.pool_stats import buy_cost
 from Simulator.stats import COST, round_stage
 from Simulator.utils import x_y_to_1d_coord
 from meta.human_deck import SPREAD, choose, copies, held_items, score, scout, units_of
@@ -65,6 +66,9 @@ KNOBS = {'win_threshold': 2, 'lose_hp': 50, 'keep': 50, 'floor_41': 20, 'floor_4
          # 선택받은 자를 바꿔 드는 규칙 후보(HumanPolicy.trade·hire, audit/fidelity.md 21절): 보통 덱이 레벨 8부터 굴리는 턴에 2코스트 이하
          # 선택받은 자를 한 번 팔고, 레벨 8부터 선택받은 자가 없으면 3코스트 이상은 덱 밖이어도 지금 보드가 세질 때 사서 든다
          'trade_chosen': False,
+         # 한 상점에서 여러 개 사기(shop_mask, audit/fidelity.md 27절): 시뮬레이터의 구매 가능 표시는 상점에서 하나를 사면 다섯 칸이 모두
+         # 꺼져서 한 상점에서 하나만 살 수 있다. 켜면 표시를 실제 상태로 다시 셈한다
+         'buy_many': False,
          **textbook_knobs(os.environ.get('TEXTBOOK', ''))}
 
 
@@ -101,6 +105,19 @@ def improvement(units, cand, k, deck, room):
         if best is None or key > best[0]:
             best = (key, syn - base_syn, w)
     return best
+
+
+def shop_mask(player, mask):
+    """손잡이 buy_many: 상점 다섯 칸의 구매 가능 표시(mask[47 + i][0])를 실제 상태로 다시 셈한 마스크. 시뮬레이터의 표시
+    (observation/token/action.py의 create_buy_action_mask)는 Player.shop_empty가 「한 칸이라도 비었다」여서, 하나를 사면 다섯 칸이
+    모두 꺼진다. 그 조건만 뺀 같은 규칙이다: 칸에 유닛이 있고, 골드가 사는 값 이상이고, 벤치가 안 찼다."""
+    mask = list(mask)
+    full = player.bench_full()
+    for i, unit in enumerate(player.shop_champions):
+        row = list(mask[47 + i])
+        row[0] = int(bool(unit) and not full and player.gold >= buy_cost(unit))
+        mask[47 + i] = row
+    return mask
 
 
 class HumanPolicy(DeckPolicy):
@@ -147,6 +164,8 @@ class HumanPolicy(DeckPolicy):
 
     def __call__(self, player, shop, game_round, mask):
         self.agent.current_round = game_round
+        if self.knobs['buy_many']:
+            mask = shop_mask(player, mask)
         if game_round != self.last_round:
             self.last_round = game_round
             self.update_mode(player, game_round)

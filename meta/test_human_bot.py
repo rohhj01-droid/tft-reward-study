@@ -1306,6 +1306,26 @@ def trade_chosen_hires_and_keeps_a_guest_from_level_eight_test():
     assert policy().host(held(7)) is None and 'irelia' not in policy().wanted(held(7)) and policy().sell_chosen(held(7)) == '4_28'
 
 
+def buy_many_reads_the_shop_itself_when_the_simulator_mask_closes_it_after_one_purchase_test():
+    """손잡이 buy_many(audit/fidelity.md 27절): 시뮬레이터의 구매 가능 표시는 상점에서 하나를 사면 다섯 칸이 모두 꺼진다(한 상점에서 하나만
+    살 수 있다). 켜면 표시를 실제 상태(칸에 유닛이 있고, 골드가 값 이상이고, 벤치가 안 찼다)로 다시 셈해서 같은 상점에서 더 산다."""
+    from Simulator.champion import champion
+    from meta.human_bot import attach_human
+    closed = [[0] * 37 for _ in range(60)]  # 하나를 산 뒤 시뮬레이터가 주는 표시: 상점 다섯 칸이 모두 꺼져 있다
+    shop = ['garen', None, 'vayne', 'garen', 'garen']  # 둘째 칸은 이미 샀다. 베인은 덱 유닛이다
+    def seat(on, gold=100):
+        p = deck_player(['jhin'], gold=gold)
+        p.shop_champions = [n and champion(n) for n in shop]
+        attach_human(p, [], random.Random(0), board=SHARPSHOOTERS).knobs['buy_many'] = on
+        return p
+    assert not seat(False).default_policy(12, shop, closed).startswith('3_')  # 끄면 표시대로 못 산다
+    assert seat(True).default_policy(12, shop, closed) == '3_2'
+    assert not seat(True, gold=0).default_policy(12, shop, closed).startswith('3_')  # 골드가 모자라면 안 산다
+    full = seat(True)
+    full.bench = [champion('garen') for _ in full.bench]
+    assert not full.default_policy(12, shop, closed).startswith('3_')  # 벤치가 차면 안 산다(시뮬레이터 규칙 그대로)
+
+
 if __name__ == '__main__':
     for name, test in list(globals().items()):
         if name.endswith('_test'):
