@@ -1,0 +1,359 @@
+{
+ "source": {
+  "name": "TEAMFIGHT TACTICS: FATES Challenger EUW Rank Games",
+  "csv_sha256": "df73994ce6172fd810846c92b66c099db488b5af12b27521a6e63fff18882f4e",
+  "patch": "10.24",
+  "dropped": {
+   "rows_repeated": 0
+  }
+ },
+ "sim_record": {
+  "file": "meta/inversion/dealt_rows_26.json",
+  "sha256": "534952d9f921c0eaa503c1762b0b0996ec2c262502872e43dc0f27714bc57511",
+  "seed0": 720000,
+  "games": 400,
+  "actions_per_turn": 60,
+  "textbook": {
+   "spend": "era",
+   "lose_5": false
+  }
+ },
+ "structure": {
+  "games": 19292,
+  "alive": {
+   "5-1": 7.714,
+   "5-5": 6.486,
+   "6-1": 5.143,
+   "6-5": 2.426,
+   "7-1": 0.886
+  },
+  "top_two_same_round": 1.0,
+  "ended_in": {
+   "pvp": 0.9986,
+   "pve": 0.0006,
+   "carousel": 0.0008
+  }
+ },
+ "top_stage": 7,
+ "sim_fights_stage7_up": 205,
+ "valid": true,
+ "ratio": {
+  "no_ghost": [
+   0.9488,
+   0.9444,
+   0.953
+  ],
+  "with_ghost": [
+   0.9042,
+   0.8996,
+   0.9096
+  ]
+ },
+ "reading": "유령 대전 셈에 달렸거나 가르지 못한다",
+ "real": {
+  "games": 19292,
+  "fights_per_game": 83.73,
+  "dealt_per_game": 794.3,
+  "fights_by_stage": {
+   "2": 20.0,
+   "3": 19.97,
+   "4": 19.66,
+   "5": 16.22,
+   "6": 7.3,
+   "7": 0.58
+  },
+  "per_fight": {
+   "damage": 9.486,
+   "base": 2.951,
+   "unit": 6.535
+  },
+  "by_place": {
+   "1": {
+    "dealt": 179.26,
+    "rounds": 25.13,
+    "per_round": 7.132,
+    "share": 0.2257
+   },
+   "2": {
+    "dealt": 142.67,
+    "rounds": 25.13,
+    "per_round": 5.676,
+    "share": 0.1796
+   },
+   "3": {
+    "dealt": 118.86,
+    "rounds": 23.56,
+    "per_round": 5.044,
+    "share": 0.1497
+   },
+   "4": {
+    "dealt": 101.4,
+    "rounds": 22.26,
+    "per_round": 4.555,
+    "share": 0.1277
+   },
+   "5": {
+    "dealt": 86.25,
+    "rounds": 21.13,
+    "per_round": 4.082,
+    "share": 0.1086
+   },
+   "6": {
+    "dealt": 71.76,
+    "rounds": 19.92,
+    "per_round": 3.603,
+    "share": 0.0904
+   },
+   "7": {
+    "dealt": 56.6,
+    "rounds": 18.51,
+    "per_round": 3.057,
+    "share": 0.0713
+   },
+   "8": {
+    "dealt": 37.46,
+    "rounds": 16.41,
+    "per_round": 2.282,
+    "share": 0.0472
+   }
+  }
+ },
+ "sim_no_ghost": {
+  "games": 400,
+  "fights_per_game": 80.08,
+  "dealt_per_game": 785.0,
+  "fights_by_stage": {
+   "2": 20.0,
+   "3": 20.0,
+   "4": 19.47,
+   "5": 14.12,
+   "6": 5.98,
+   "7": 0.51
+  },
+  "per_fight": {
+   "damage": 9.803,
+   "base": 2.804,
+   "unit": 6.999
+  },
+  "by_place": {
+   "1": {
+    "dealt": 195.21,
+    "rounds": 24.92,
+    "per_round": 7.834,
+    "share": 0.2487
+   },
+   "2": {
+    "dealt": 153.78,
+    "rounds": 24.92,
+    "per_round": 6.172,
+    "share": 0.1959
+   },
+   "3": {
+    "dealt": 120.91,
+    "rounds": 23.0,
+    "per_round": 5.256,
+    "share": 0.154
+   },
+   "4": {
+    "dealt": 99.72,
+    "rounds": 21.41,
+    "per_round": 4.658,
+    "share": 0.127
+   },
+   "5": {
+    "dealt": 80.6,
+    "rounds": 20.01,
+    "per_round": 4.028,
+    "share": 0.1027
+   },
+   "6": {
+    "dealt": 62.03,
+    "rounds": 18.54,
+    "per_round": 3.346,
+    "share": 0.079
+   },
+   "7": {
+    "dealt": 44.49,
+    "rounds": 17.0,
+    "per_round": 2.618,
+    "share": 0.0567
+   },
+   "8": {
+    "dealt": 28.3,
+    "rounds": 15.22,
+    "per_round": 1.86,
+    "share": 0.0361
+   }
+  },
+  "per_fight_by_stage": {
+   "2": 5.512,
+   "3": 8.798,
+   "4": 10.572,
+   "5": 13.063,
+   "6": 16.155,
+   "7": 23.351
+  }
+ },
+ "sim_with_ghost": {
+  "games": 400,
+  "fights_per_game": 80.08,
+  "dealt_per_game": 820.3,
+  "fights_by_stage": {
+   "2": 20.0,
+   "3": 20.0,
+   "4": 19.47,
+   "5": 14.12,
+   "6": 5.98,
+   "7": 0.51
+  },
+  "per_fight": {
+   "damage": 10.244,
+   "base": 2.804,
+   "unit": 7.44
+  },
+  "by_place": {
+   "1": {
+    "dealt": 208.14,
+    "rounds": 24.92,
+    "per_round": 8.353,
+    "share": 0.2537
+   },
+   "2": {
+    "dealt": 162.29,
+    "rounds": 24.92,
+    "per_round": 6.513,
+    "share": 0.1978
+   },
+   "3": {
+    "dealt": 127.56,
+    "rounds": 23.0,
+    "per_round": 5.545,
+    "share": 0.1555
+   },
+   "4": {
+    "dealt": 102.46,
+    "rounds": 21.41,
+    "per_round": 4.786,
+    "share": 0.1249
+   },
+   "5": {
+    "dealt": 82.96,
+    "rounds": 20.01,
+    "per_round": 4.146,
+    "share": 0.1011
+   },
+   "6": {
+    "dealt": 63.4,
+    "rounds": 18.54,
+    "per_round": 3.42,
+    "share": 0.0773
+   },
+   "7": {
+    "dealt": 45.19,
+    "rounds": 17.0,
+    "per_round": 2.659,
+    "share": 0.0551
+   },
+   "8": {
+    "dealt": 28.3,
+    "rounds": 15.22,
+    "per_round": 1.86,
+    "share": 0.0345
+   }
+  },
+  "per_fight_by_stage": {
+   "2": 5.512,
+   "3": 8.798,
+   "4": 10.687,
+   "5": 14.249,
+   "6": 18.802,
+   "7": 24.244
+  }
+ },
+ "sim_survivors_by_stage": {
+  "2": {
+   "fights_per_game": 20.0,
+   "draw": 0.0011,
+   "damage": 5.52,
+   "left": 2.759,
+   "left_share": {
+    "1": 0.153,
+    "2": 0.258,
+    "3": 0.315,
+    "4": 0.227,
+    "5": 0.046,
+    "6": 0.001
+   }
+  },
+  "3": {
+   "fights_per_game": 20.0,
+   "draw": 0.0005,
+   "damage": 8.8,
+   "left": 3.446,
+   "left_share": {
+    "1": 0.115,
+    "2": 0.166,
+    "3": 0.23,
+    "4": 0.226,
+    "5": 0.178,
+    "6": 0.085
+   }
+  },
+  "4": {
+   "fights_per_game": 19.47,
+   "draw": 0.0008,
+   "damage": 10.58,
+   "left": 3.919,
+   "left_share": {
+    "1": 0.091,
+    "2": 0.134,
+    "3": 0.183,
+    "4": 0.207,
+    "5": 0.193,
+    "6": 0.192
+   }
+  },
+  "5": {
+   "fights_per_game": 14.12,
+   "draw": 0.0002,
+   "damage": 13.07,
+   "left": 4.249,
+   "left_share": {
+    "1": 0.078,
+    "2": 0.125,
+    "3": 0.155,
+    "4": 0.187,
+    "5": 0.182,
+    "6": 0.273
+   }
+  },
+  "6": {
+   "fights_per_game": 5.98,
+   "draw": 0.0008,
+   "damage": 16.17,
+   "left": 4.331,
+   "left_share": {
+    "1": 0.08,
+    "2": 0.121,
+    "3": 0.148,
+    "4": 0.182,
+    "5": 0.182,
+    "6": 0.287
+   }
+  },
+  "7": {
+   "fights_per_game": 0.51,
+   "draw": 0.0,
+   "damage": 23.35,
+   "left": 4.405,
+   "left_share": {
+    "1": 0.044,
+    "2": 0.102,
+    "3": 0.185,
+    "4": 0.2,
+    "5": 0.18,
+    "6": 0.288
+   }
+  }
+ }
+}
