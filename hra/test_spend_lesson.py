@@ -377,6 +377,9 @@ def rule_candidate_arms_join_with_plus_test():
     five = seat('nodup+free+low8+chosen+trade+reach9+many+five')   # five는 레벨 9에서 5코스트 선택받은 자를 기다리게 한다(손잡이 five_chosen, audit/fidelity.md 30절)
     assert five['five_chosen'] is True and five['trade_chosen'] is True and five['floor_9'] is None and many['five_chosen'] is False
     assert parse(['--arm', 'nodup+free+low8+chosen+trade+reach9+many+five', '--out', 'x.json']).arm == 'nodup+free+low8+chosen+trade+reach9+many+five'
+    keep = seat('nodup+free+low8+chosen+trade+reach9+many+five+keep4')   # keep4는 5코스트를 올리려고 4코스트를 내리지 않게 한다(손잡이 swap_cost_max 3, audit/fidelity.md 32절)
+    assert keep['swap_cost_max'] == 3 and keep['five_chosen'] is True and keep['buy_many'] is True and five['swap_cost_max'] == 4
+    assert parse(['--arm', 'nodup+free+low8+chosen+trade+reach9+many+five+keep4', '--out', 'x.json']).arm == 'nodup+free+low8+chosen+trade+reach9+many+five+keep4'
 
 
 def everyone_run_seats_the_arm_in_all_eight_seats_test():

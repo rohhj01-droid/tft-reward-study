@@ -1384,6 +1384,20 @@ def five_chosen_waits_for_a_five_cost_chosen_test():
     assert policy().buy(seat(), [None, 'jinx_sharpshooter_c', 'fiora', 'fiora', 'fiora'], gone) is None  # 이미 사서 빈 칸이 있어도 된다
 
 
+def swap_cost_max_three_keeps_four_costs_test():
+    """손잡이 swap_cost_max를 3으로 내리면 5코스트를 올리려고 4코스트를 내리지 않는다(audit/fidelity.md 32절). 내릴 싼 유닛이 없으면
+    5코스트는 벤치에 둔다. 기본값(4)은 곁가지 4코스트(쉔)를 내리고 덱 밖으로 친다."""
+    from meta.human_bot import HumanPolicy
+    from meta.lobby import BOARDS
+    divines = next(b for b in BOARDS if b['name'] == 'Chosen Divines')  # 캐리는 워윅·요네, 신성은 4명부터 계열
+    names = ['jax', 'irelia', 'lux', 'warwick', 'shen', 'morgana']  # 신성 딱 4명 + 곁가지 4코스트 둘
+    policy = HumanPolicy(None, divines, [], random.Random(0))
+    assert policy.swap(full_board(names, bench_names=('zilean',))) == f'5_{4 * 4}_28' and policy.dropped == {'shen'}
+    keep = HumanPolicy(None, divines, [], random.Random(0), knobs={'swap_cost_max': 3})
+    assert keep.swap(full_board(names, bench_names=('zilean',))) is None and 'shen' in keep.units and not keep.dropped
+    assert keep.swap(full_board(names + ['janna'], bench_names=('zilean',))) == f'5_{4 * 6}_28'  # 싼 곁가지(잔나)가 있으면 그것을 내린다
+
+
 if __name__ == '__main__':
     for name, test in list(globals().items()):
         if name.endswith('_test'):

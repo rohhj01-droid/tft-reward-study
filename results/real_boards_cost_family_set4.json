@@ -1,0 +1,1107 @@
+{
+ "source": {
+  "name": "TEAMFIGHT TACTICS: FATES Challenger EUW Rank Games",
+  "patch": "10.24",
+  "note": "끝 보드를 합친 값만 담는다. 판 번호와 플레이어 식별 칸은 읽은 뒤 버렸다. 같은 이름의 유닛은 기록에 한 장으로만 남는다. 1등이 4-1 전에 끝난 판은 뺐다."
+ },
+ "cost_by_stage_and_winner": {
+  "3": {
+   "seats": 388,
+   "units": 4.603,
+   "cost_1": 1.686,
+   "cost_2": 1.528,
+   "cost_3": 1.162,
+   "cost_4": 0.227,
+   "cost_5": 0.0,
+   "two_star_1": 0.856,
+   "two_star_2": 0.482,
+   "two_star_3": 0.204,
+   "two_star_4": 0.0,
+   "two_star_5": 0.0,
+   "unknown": 0
+  },
+  "4": {
+   "seats": 5132,
+   "units": 6.917,
+   "cost_1": 1.236,
+   "cost_2": 1.644,
+   "cost_3": 1.867,
+   "cost_4": 1.629,
+   "cost_5": 0.541,
+   "two_star_1": 0.934,
+   "two_star_2": 1.165,
+   "two_star_3": 1.142,
+   "two_star_4": 0.345,
+   "two_star_5": 0.019,
+   "unknown": 0
+  },
+  "5": {
+   "seats": 49588,
+   "units": 7.732,
+   "cost_1": 0.873,
+   "cost_2": 1.36,
+   "cost_3": 1.733,
+   "cost_4": 2.27,
+   "cost_5": 1.497,
+   "two_star_1": 0.681,
+   "two_star_2": 1.096,
+   "two_star_3": 1.359,
+   "two_star_4": 1.184,
+   "two_star_5": 0.207,
+   "unknown": 0
+  },
+  "6": {
+   "seats": 82143,
+   "units": 8.221,
+   "cost_1": 0.77,
+   "cost_2": 1.155,
+   "cost_3": 1.614,
+   "cost_4": 2.263,
+   "cost_5": 2.418,
+   "two_star_1": 0.649,
+   "two_star_2": 1.021,
+   "two_star_3": 1.433,
+   "two_star_4": 1.75,
+   "two_star_5": 0.989,
+   "unknown": 0
+  },
+  "7": {
+   "seats": 17084,
+   "units": 8.57,
+   "cost_1": 0.729,
+   "cost_2": 1.042,
+   "cost_3": 1.546,
+   "cost_4": 2.098,
+   "cost_5": 3.154,
+   "two_star_1": 0.644,
+   "two_star_2": 0.944,
+   "two_star_3": 1.415,
+   "two_star_4": 1.842,
+   "two_star_5": 2.187,
+   "unknown": 0
+  },
+  "winner": {
+   "seats": 19292,
+   "units": 8.636,
+   "cost_1": 0.649,
+   "cost_2": 1.003,
+   "cost_3": 1.478,
+   "cost_4": 2.192,
+   "cost_5": 3.314,
+   "two_star_1": 0.553,
+   "two_star_2": 0.897,
+   "two_star_3": 1.329,
+   "two_star_4": 1.851,
+   "two_star_5": 2.205,
+   "unknown": 0
+  },
+  "winner_level_8": {
+   "seats": 6421,
+   "units": 8.098,
+   "cost_1": 0.693,
+   "cost_2": 1.217,
+   "cost_3": 1.722,
+   "cost_4": 2.238,
+   "cost_5": 2.227,
+   "two_star_1": 0.613,
+   "two_star_2": 1.149,
+   "two_star_3": 1.641,
+   "two_star_4": 1.991,
+   "two_star_5": 1.134,
+   "unknown": 0
+  },
+  "winner_level_9": {
+   "seats": 12816,
+   "units": 8.912,
+   "cost_1": 0.624,
+   "cost_2": 0.891,
+   "cost_3": 1.353,
+   "cost_4": 2.174,
+   "cost_5": 3.87,
+   "two_star_1": 0.52,
+   "two_star_2": 0.766,
+   "two_star_3": 1.169,
+   "two_star_4": 1.786,
+   "two_star_5": 2.75,
+   "unknown": 0
+  }
+ },
+ "trait_sizes": {
+  "3": {
+   "seats": 388,
+   "traits_listed": 6.5,
+   "mean_max": 2.77,
+   "traits_ge2": 2.09,
+   "traits_ge3": 0.781,
+   "traits_ge4": 0.253,
+   "traits_ge6": 0.036,
+   "max_dist": {
+    "0": 0.036,
+    "1": 0.119,
+    "2": 0.242,
+    "3": 0.358,
+    "4": 0.165,
+    "5": 0.044,
+    "6": 0.036
+   }
+  },
+  "4": {
+   "seats": 5132,
+   "traits_listed": 9.05,
+   "mean_max": 4.15,
+   "traits_ge2": 3.746,
+   "traits_ge3": 1.586,
+   "traits_ge4": 0.736,
+   "traits_ge6": 0.205,
+   "max_dist": {
+    "0": 0.004,
+    "1": 0.003,
+    "2": 0.042,
+    "3": 0.281,
+    "4": 0.367,
+    "5": 0.099,
+    "6": 0.182,
+    "7": 0.016,
+    "8": 0.005,
+    "9": 0.001
+   }
+  },
+  "5": {
+   "seats": 49588,
+   "traits_listed": 9.92,
+   "mean_max": 4.71,
+   "traits_ge2": 4.345,
+   "traits_ge3": 1.815,
+   "traits_ge4": 1.021,
+   "traits_ge6": 0.347,
+   "max_dist": {
+    "0": 0.0,
+    "1": 0.0,
+    "2": 0.016,
+    "3": 0.135,
+    "4": 0.412,
+    "5": 0.09,
+    "6": 0.285,
+    "7": 0.03,
+    "8": 0.016,
+    "9": 0.013
+   }
+  },
+  "6": {
+   "seats": 82143,
+   "traits_listed": 10.66,
+   "mean_max": 4.9,
+   "traits_ge2": 4.715,
+   "traits_ge3": 1.915,
+   "traits_ge4": 1.098,
+   "traits_ge6": 0.415,
+   "max_dist": {
+    "0": 0.0,
+    "1": 0.0,
+    "2": 0.023,
+    "3": 0.107,
+    "4": 0.403,
+    "5": 0.054,
+    "6": 0.329,
+    "7": 0.024,
+    "8": 0.019,
+    "9": 0.038
+   }
+  },
+  "7": {
+   "seats": 17084,
+   "traits_listed": 11.44,
+   "mean_max": 4.9,
+   "traits_ge2": 4.895,
+   "traits_ge3": 1.936,
+   "traits_ge4": 1.075,
+   "traits_ge6": 0.416,
+   "max_dist": {
+    "0": 0.0,
+    "1": 0.0,
+    "2": 0.041,
+    "3": 0.124,
+    "4": 0.383,
+    "5": 0.041,
+    "6": 0.309,
+    "7": 0.019,
+    "8": 0.021,
+    "9": 0.061
+   }
+  },
+  "winner": {
+   "seats": 19292,
+   "traits_listed": 11.61,
+   "mean_max": 4.86,
+   "traits_ge2": 4.956,
+   "traits_ge3": 1.903,
+   "traits_ge4": 1.055,
+   "traits_ge6": 0.411,
+   "max_dist": {
+    "0": 0.0,
+    "1": 0.0,
+    "2": 0.047,
+    "3": 0.126,
+    "4": 0.379,
+    "5": 0.043,
+    "6": 0.309,
+    "7": 0.019,
+    "8": 0.021,
+    "9": 0.056
+   }
+  },
+  "winner_level_8": {
+   "seats": 6421,
+   "traits_listed": 10.21,
+   "mean_max": 5.13,
+   "traits_ge2": 4.838,
+   "traits_ge3": 2.011,
+   "traits_ge4": 1.168,
+   "traits_ge6": 0.47,
+   "max_dist": {
+    "1": 0.0,
+    "2": 0.005,
+    "3": 0.076,
+    "4": 0.404,
+    "5": 0.053,
+    "6": 0.359,
+    "7": 0.025,
+    "8": 0.024,
+    "9": 0.055
+   }
+  },
+  "winner_level_9": {
+   "seats": 12816,
+   "traits_listed": 12.32,
+   "mean_max": 4.73,
+   "traits_ge2": 5.017,
+   "traits_ge3": 1.848,
+   "traits_ge4": 0.999,
+   "traits_ge6": 0.381,
+   "max_dist": {
+    "0": 0.0,
+    "1": 0.0,
+    "2": 0.068,
+    "3": 0.152,
+    "4": 0.366,
+    "5": 0.037,
+    "6": 0.284,
+    "7": 0.016,
+    "8": 0.019,
+    "9": 0.057
+   }
+  },
+  "winner_traits_ge4_share": {
+   "dusk": 0.204,
+   "divine": 0.202,
+   "warlord": 0.083,
+   "ninja": 0.077,
+   "keeper": 0.072,
+   "elderwood": 0.043,
+   "mystic": 0.042,
+   "adept": 0.041,
+   "cultist": 0.04,
+   "duelist": 0.038,
+   "sharpshooter": 0.033,
+   "shade": 0.032,
+   "brawler": 0.03,
+   "hunter": 0.026
+  }
+ },
+ "four_cost_names_by_family_stage6_up": {
+  "other": {
+   "boards": 21814,
+   "share_of_boards": 0.22,
+   "four_per_board": 2.05,
+   "two_star_per_board": 1.51,
+   "top2_share": 0.387,
+   "top3_share": 0.504,
+   "names_per_board": {
+    "shen": 0.47,
+    "riven": 0.33,
+    "cassiopeia": 0.24,
+    "jhin": 0.21,
+    "aatrox": 0.19,
+    "morgana": 0.15,
+    "sejuani": 0.14,
+    "talon": 0.12,
+    "ahri": 0.1,
+    "warwick": 0.06,
+    "ashe": 0.05
+   }
+  },
+  "dusk": {
+   "boards": 19518,
+   "share_of_boards": 0.197,
+   "four_per_board": 3.39,
+   "two_star_per_board": 2.83,
+   "top2_share": 0.553,
+   "top3_share": 0.768,
+   "names_per_board": {
+    "riven": 0.96,
+    "cassiopeia": 0.92,
+    "jhin": 0.73,
+    "aatrox": 0.42,
+    "shen": 0.17,
+    "sejuani": 0.13,
+    "ahri": 0.04,
+    "warwick": 0.01,
+    "ashe": 0.01,
+    "morgana": 0.01,
+    "talon": 0.0
+   }
+  },
+  "divine": {
+   "boards": 17864,
+   "share_of_boards": 0.18,
+   "four_per_board": 2.39,
+   "two_star_per_board": 1.96,
+   "top2_share": 0.749,
+   "top3_share": 0.856,
+   "names_per_board": {
+    "warwick": 0.95,
+    "shen": 0.84,
+    "ashe": 0.26,
+    "morgana": 0.24,
+    "cassiopeia": 0.04,
+    "riven": 0.02,
+    "sejuani": 0.02,
+    "talon": 0.01,
+    "aatrox": 0.01,
+    "jhin": 0.01,
+    "ahri": 0.0
+   }
+  },
+  "warlord": {
+   "boards": 8002,
+   "share_of_boards": 0.081,
+   "four_per_board": 0.63,
+   "two_star_per_board": 0.48,
+   "top2_share": 0.504,
+   "top3_share": 0.657,
+   "names_per_board": {
+    "riven": 0.18,
+    "sejuani": 0.14,
+    "jhin": 0.1,
+    "aatrox": 0.08,
+    "shen": 0.06,
+    "cassiopeia": 0.03,
+    "talon": 0.02,
+    "warwick": 0.01,
+    "morgana": 0.0,
+    "ahri": 0.0,
+    "ashe": 0.0
+   }
+  },
+  "ninja": {
+   "boards": 7254,
+   "share_of_boards": 0.073,
+   "four_per_board": 1.26,
+   "two_star_per_board": 0.85,
+   "top2_share": 0.892,
+   "top3_share": 0.933,
+   "names_per_board": {
+    "shen": 1.0,
+    "riven": 0.12,
+    "cassiopeia": 0.05,
+    "talon": 0.04,
+    "aatrox": 0.03,
+    "sejuani": 0.01,
+    "jhin": 0.01,
+    "warwick": 0.0,
+    "ahri": 0.0,
+    "morgana": 0.0,
+    "ashe": 0.0
+   }
+  },
+  "elderwood": {
+   "boards": 6077,
+   "share_of_boards": 0.061,
+   "four_per_board": 1.77,
+   "two_star_per_board": 1.37,
+   "top2_share": 0.652,
+   "top3_share": 0.774,
+   "names_per_board": {
+    "ashe": 0.67,
+    "warwick": 0.48,
+    "shen": 0.22,
+    "ahri": 0.13,
+    "cassiopeia": 0.09,
+    "sejuani": 0.07,
+    "morgana": 0.05,
+    "riven": 0.04,
+    "aatrox": 0.02,
+    "jhin": 0.01,
+    "talon": 0.0
+   }
+  },
+  "hunter": {
+   "boards": 6059,
+   "share_of_boards": 0.061,
+   "four_per_board": 2.64,
+   "two_star_per_board": 2.08,
+   "top2_share": 0.704,
+   "top3_share": 0.912,
+   "names_per_board": {
+    "warwick": 0.96,
+    "ashe": 0.9,
+    "shen": 0.55,
+    "morgana": 0.05,
+    "cassiopeia": 0.05,
+    "sejuani": 0.05,
+    "riven": 0.04,
+    "aatrox": 0.02,
+    "ahri": 0.02,
+    "talon": 0.0,
+    "jhin": 0.0
+   }
+  },
+  "cultist": {
+   "boards": 3797,
+   "share_of_boards": 0.038,
+   "four_per_board": 2.29,
+   "two_star_per_board": 1.81,
+   "top2_share": 0.785,
+   "top3_share": 0.9,
+   "names_per_board": {
+    "aatrox": 0.91,
+    "jhin": 0.89,
+    "riven": 0.26,
+    "cassiopeia": 0.12,
+    "shen": 0.05,
+    "sejuani": 0.04,
+    "ahri": 0.01,
+    "talon": 0.0,
+    "warwick": 0.0,
+    "morgana": 0.0,
+    "ashe": 0.0
+   }
+  },
+  "duelist": {
+   "boards": 3565,
+   "share_of_boards": 0.036,
+   "four_per_board": 0.85,
+   "two_star_per_board": 0.52,
+   "top2_share": 0.959,
+   "top3_share": 0.972,
+   "names_per_board": {
+    "shen": 0.74,
+    "warwick": 0.08,
+    "morgana": 0.01,
+    "cassiopeia": 0.01,
+    "aatrox": 0.0,
+    "sejuani": 0.0,
+    "jhin": 0.0,
+    "talon": 0.0,
+    "ashe": 0.0,
+    "riven": 0.0,
+    "ahri": 0.0
+   }
+  },
+  "mystic": {
+   "boards": 2535,
+   "share_of_boards": 0.026,
+   "four_per_board": 3.57,
+   "two_star_per_board": 2.93,
+   "top2_share": 0.474,
+   "top3_share": 0.629,
+   "names_per_board": {
+    "cassiopeia": 0.88,
+    "shen": 0.81,
+    "ahri": 0.56,
+    "sejuani": 0.53,
+    "aatrox": 0.44,
+    "riven": 0.15,
+    "jhin": 0.08,
+    "morgana": 0.05,
+    "warwick": 0.03,
+    "ashe": 0.03,
+    "talon": 0.02
+   }
+  },
+  "sharpshooter": {
+   "boards": 2046,
+   "share_of_boards": 0.021,
+   "four_per_board": 2.41,
+   "two_star_per_board": 1.93,
+   "top2_share": 0.588,
+   "top3_share": 0.758,
+   "names_per_board": {
+    "jhin": 0.92,
+    "riven": 0.49,
+    "sejuani": 0.41,
+    "aatrox": 0.28,
+    "shen": 0.14,
+    "cassiopeia": 0.14,
+    "warwick": 0.01,
+    "ahri": 0.0,
+    "morgana": 0.0,
+    "talon": 0.0,
+    "ashe": 0.0
+   }
+  },
+  "fortune": {
+   "boards": 582,
+   "share_of_boards": 0.006,
+   "four_per_board": 2.03,
+   "two_star_per_board": 1.66,
+   "top2_share": 0.652,
+   "top3_share": 0.762,
+   "names_per_board": {
+    "sejuani": 0.92,
+    "jhin": 0.41,
+    "aatrox": 0.22,
+    "shen": 0.14,
+    "riven": 0.12,
+    "cassiopeia": 0.11,
+    "ahri": 0.05,
+    "talon": 0.03,
+    "warwick": 0.03,
+    "morgana": 0.01,
+    "ashe": 0.0
+   }
+  },
+  "brawler": {
+   "boards": 114,
+   "share_of_boards": 0.001,
+   "four_per_board": 1.58,
+   "two_star_per_board": 1.0,
+   "top2_share": 0.678,
+   "top3_share": 0.789,
+   "names_per_board": {
+    "warwick": 0.85,
+    "shen": 0.22,
+    "ashe": 0.18,
+    "cassiopeia": 0.08,
+    "talon": 0.06,
+    "riven": 0.05,
+    "sejuani": 0.04,
+    "morgana": 0.04,
+    "ahri": 0.04,
+    "jhin": 0.02
+   }
+  }
+ },
+ "composition_by_family_stage6_up": {
+  "other": {
+   "boards": 21814,
+   "units": 8.24,
+   "level9": 0.473,
+   "cost": [
+    0.79,
+    0.89,
+    1.26,
+    2.05,
+    3.25
+   ],
+   "two_star": [
+    0.71,
+    0.78,
+    1.06,
+    1.51,
+    1.73
+   ],
+   "fives": {
+    "yone": 0.61,
+    "azir": 0.58,
+    "zilean": 0.55,
+    "kayn": 0.41,
+    "sett": 0.34,
+    "lillia": 0.28,
+    "ezreal": 0.26,
+    "leesin": 0.21
+   },
+   "cheap": {
+    "irelia": 0.33,
+    "pyke": 0.26,
+    "lux": 0.26,
+    "diana": 0.21,
+    "lissandra": 0.2,
+    "jarvaniv": 0.18,
+    "kennen": 0.14,
+    "katarina": 0.13,
+    "elise": 0.13
+   }
+  },
+  "dusk": {
+   "boards": 19518,
+   "units": 8.32,
+   "level9": 0.353,
+   "cost": [
+    0.88,
+    0.97,
+    0.36,
+    3.39,
+    2.73
+   ],
+   "two_star": [
+    0.64,
+    0.81,
+    0.3,
+    2.83,
+    1.28
+   ],
+   "fives": {
+    "azir": 0.63,
+    "lillia": 0.63,
+    "zilean": 0.61,
+    "yone": 0.33,
+    "kayn": 0.32,
+    "sett": 0.13,
+    "ezreal": 0.04,
+    "leesin": 0.04
+   },
+   "cheap": {
+    "thresh": 0.74,
+    "vayne": 0.72,
+    "kennen": 0.12,
+    "elise": 0.11,
+    "jarvaniv": 0.1,
+    "jinx": 0.06,
+    "teemo": 0.06,
+    "yuumi": 0.06,
+    "irelia": 0.04
+   }
+  },
+  "divine": {
+   "boards": 17864,
+   "units": 8.31,
+   "level9": 0.317,
+   "cost": [
+    0.25,
+    0.85,
+    2.15,
+    2.39,
+    2.66
+   ],
+   "two_star": [
+    0.18,
+    0.74,
+    1.93,
+    1.96,
+    1.18
+   ],
+   "fives": {
+    "leesin": 0.76,
+    "yone": 0.69,
+    "zilean": 0.37,
+    "ezreal": 0.34,
+    "sett": 0.24,
+    "azir": 0.13,
+    "kayn": 0.1,
+    "lillia": 0.02
+   },
+   "cheap": {
+    "irelia": 0.96,
+    "lux": 0.93,
+    "jax": 0.7,
+    "wukong": 0.19,
+    "kindred": 0.12,
+    "janna": 0.11,
+    "yuumi": 0.09,
+    "nunu": 0.03,
+    "yasuo": 0.02
+   }
+  },
+  "warlord": {
+   "boards": 8002,
+   "units": 8.31,
+   "level9": 0.358,
+   "cost": [
+    1.35,
+    2.22,
+    2.01,
+    0.63,
+    2.09
+   ],
+   "two_star": [
+    1.21,
+    1.99,
+    1.89,
+    0.48,
+    1.0
+   ],
+   "fives": {
+    "azir": 0.81,
+    "yone": 0.37,
+    "sett": 0.33,
+    "kayn": 0.22,
+    "zilean": 0.17,
+    "leesin": 0.13,
+    "lillia": 0.03,
+    "ezreal": 0.03
+   },
+   "cheap": {
+    "jarvaniv": 0.97,
+    "katarina": 0.96,
+    "vi": 0.78,
+    "xinzhao": 0.78,
+    "garen": 0.69,
+    "nidalee": 0.61,
+    "pyke": 0.42,
+    "kennen": 0.11,
+    "jinx": 0.06
+   }
+  },
+  "ninja": {
+   "boards": 7254,
+   "units": 8.24,
+   "level9": 0.269,
+   "cost": [
+    0.38,
+    1.66,
+    3.03,
+    1.26,
+    1.92
+   ],
+   "two_star": [
+    0.33,
+    1.58,
+    2.78,
+    0.85,
+    0.7
+   ],
+   "fives": {
+    "kayn": 0.56,
+    "zilean": 0.49,
+    "yone": 0.41,
+    "azir": 0.36,
+    "sett": 0.04,
+    "leesin": 0.02,
+    "lillia": 0.02,
+    "ezreal": 0.01
+   },
+   "cheap": {
+    "zed": 1.0,
+    "akali": 1.0,
+    "kennen": 1.0,
+    "evelynn": 0.84,
+    "pyke": 0.55,
+    "elise": 0.36,
+    "irelia": 0.11,
+    "jarvaniv": 0.07,
+    "katarina": 0.04
+   }
+  },
+  "elderwood": {
+   "boards": 6077,
+   "units": 8.2,
+   "level9": 0.281,
+   "cost": [
+    0.8,
+    1.5,
+    1.81,
+    1.77,
+    2.31
+   ],
+   "two_star": [
+    0.71,
+    1.38,
+    1.63,
+    1.37,
+    1.03
+   ],
+   "fives": {
+    "ezreal": 0.62,
+    "sett": 0.49,
+    "yone": 0.31,
+    "lillia": 0.26,
+    "azir": 0.23,
+    "zilean": 0.22,
+    "kayn": 0.1,
+    "leesin": 0.07
+   },
+   "cheap": {
+    "nunu": 0.76,
+    "lulu": 0.65,
+    "veigar": 0.57,
+    "maokai": 0.55,
+    "hecarim": 0.35,
+    "annie": 0.2,
+    "lux": 0.19,
+    "irelia": 0.14,
+    "nami": 0.12
+   }
+  },
+  "hunter": {
+   "boards": 6059,
+   "units": 8.18,
+   "level9": 0.214,
+   "cost": [
+    0.42,
+    0.81,
+    2.39,
+    2.64,
+    1.92
+   ],
+   "two_star": [
+    0.37,
+    0.72,
+    2.15,
+    2.08,
+    0.78
+   ],
+   "fives": {
+    "yone": 0.48,
+    "sett": 0.42,
+    "ezreal": 0.36,
+    "azir": 0.26,
+    "zilean": 0.24,
+    "kayn": 0.08,
+    "leesin": 0.06,
+    "lillia": 0.02
+   },
+   "cheap": {
+    "kindred": 0.87,
+    "irelia": 0.47,
+    "nunu": 0.42,
+    "aphelios": 0.33,
+    "yuumi": 0.32,
+    "lux": 0.26,
+    "maokai": 0.22,
+    "sylas": 0.19,
+    "lissandra": 0.09
+   }
+  },
+  "cultist": {
+   "boards": 3797,
+   "units": 8.42,
+   "level9": 0.383,
+   "cost": [
+    1.61,
+    1.07,
+    1.7,
+    2.29,
+    1.75
+   ],
+   "two_star": [
+    1.4,
+    0.96,
+    1.56,
+    1.81,
+    0.78
+   ],
+   "fives": {
+    "zilean": 0.8,
+    "azir": 0.34,
+    "kayn": 0.28,
+    "yone": 0.18,
+    "sett": 0.06,
+    "leesin": 0.05,
+    "lillia": 0.05,
+    "ezreal": 0.01
+   },
+   "cheap": {
+    "elise": 0.89,
+    "pyke": 0.87,
+    "evelynn": 0.87,
+    "kalista": 0.7,
+    "twistedfate": 0.58,
+    "vayne": 0.12,
+    "zed": 0.06,
+    "jarvaniv": 0.06,
+    "kennen": 0.06
+   }
+  },
+  "duelist": {
+   "boards": 3565,
+   "units": 8.31,
+   "level9": 0.335,
+   "cost": [
+    1.62,
+    1.32,
+    2.45,
+    0.85,
+    2.07
+   ],
+   "two_star": [
+    1.57,
+    1.25,
+    2.18,
+    0.52,
+    0.78
+   ],
+   "fives": {
+    "leesin": 0.81,
+    "yone": 0.74,
+    "zilean": 0.32,
+    "azir": 0.08,
+    "kayn": 0.04,
+    "sett": 0.03,
+    "ezreal": 0.03,
+    "lillia": 0.01
+   },
+   "cheap": {
+    "yasuo": 0.98,
+    "jax": 0.98,
+    "kalista": 0.93,
+    "xinzhao": 0.7,
+    "irelia": 0.63,
+    "fiora": 0.62,
+    "janna": 0.32,
+    "lux": 0.14,
+    "yuumi": 0.03
+   }
+  },
+  "mystic": {
+   "boards": 2535,
+   "units": 8.34,
+   "level9": 0.324,
+   "cost": [
+    0.17,
+    0.98,
+    1.23,
+    3.57,
+    2.39
+   ],
+   "two_star": [
+    0.15,
+    0.81,
+    1.05,
+    2.93,
+    1.15
+   ],
+   "fives": {
+    "zilean": 0.8,
+    "yone": 0.45,
+    "azir": 0.32,
+    "lillia": 0.25,
+    "kayn": 0.24,
+    "sett": 0.16,
+    "ezreal": 0.09,
+    "leesin": 0.07
+   },
+   "cheap": {
+    "yuumi": 0.79,
+    "thresh": 0.4,
+    "janna": 0.36,
+    "irelia": 0.23,
+    "lux": 0.09,
+    "hecarim": 0.06,
+    "kindred": 0.04,
+    "lulu": 0.03,
+    "lissandra": 0.03
+   }
+  },
+  "sharpshooter": {
+   "boards": 2046,
+   "units": 8.25,
+   "level9": 0.283,
+   "cost": [
+    1.45,
+    1.55,
+    1.42,
+    2.41,
+    1.41
+   ],
+   "two_star": [
+    1.25,
+    1.42,
+    1.32,
+    1.93,
+    0.61
+   ],
+   "fives": {
+    "azir": 0.63,
+    "zilean": 0.28,
+    "yone": 0.25,
+    "sett": 0.12,
+    "kayn": 0.06,
+    "lillia": 0.03,
+    "leesin": 0.03,
+    "ezreal": 0.01
+   },
+   "cheap": {
+    "jinx": 0.88,
+    "teemo": 0.83,
+    "vayne": 0.81,
+    "nidalee": 0.45,
+    "jarvaniv": 0.34,
+    "kennen": 0.3,
+    "thresh": 0.29,
+    "yuumi": 0.15,
+    "elise": 0.12
+   }
+  },
+  "fortune": {
+   "boards": 582,
+   "units": 8.59,
+   "level9": 0.411,
+   "cost": [
+    1.02,
+    1.29,
+    1.91,
+    2.03,
+    2.33
+   ],
+   "two_star": [
+    0.95,
+    1.15,
+    1.77,
+    1.66,
+    1.48
+   ],
+   "fives": {
+    "azir": 0.54,
+    "yone": 0.42,
+    "zilean": 0.35,
+    "sett": 0.34,
+    "kayn": 0.3,
+    "lillia": 0.19,
+    "leesin": 0.12,
+    "ezreal": 0.07
+   },
+   "cheap": {
+    "jinx": 0.81,
+    "katarina": 0.8,
+    "tahmkench": 0.66,
+    "annie": 0.64,
+    "pyke": 0.22,
+    "jarvaniv": 0.16,
+    "nidalee": 0.12,
+    "thresh": 0.11,
+    "vayne": 0.09
+   }
+  },
+  "brawler": {
+   "boards": 114,
+   "units": 8.18,
+   "level9": 0.342,
+   "cost": [
+    1.29,
+    1.52,
+    1.47,
+    1.58,
+    2.32
+   ],
+   "two_star": [
+    1.19,
+    1.39,
+    1.24,
+    1.0,
+    1.05
+   ],
+   "fives": {
+    "sett": 0.81,
+    "yone": 0.39,
+    "zilean": 0.31,
+    "azir": 0.27,
+    "leesin": 0.23,
+    "kayn": 0.15,
+    "ezreal": 0.1,
+    "lillia": 0.06
+   },
+   "cheap": {
+    "nunu": 0.7,
+    "sylas": 0.62,
+    "vi": 0.51,
+    "maokai": 0.44,
+    "tahmkench": 0.35,
+    "diana": 0.23,
+    "lux": 0.2,
+    "lissandra": 0.18,
+    "irelia": 0.13
+   }
+  }
+ }
+}
