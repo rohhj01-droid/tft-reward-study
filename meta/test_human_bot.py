@@ -1515,6 +1515,84 @@ def chosen_fit_remembers_what_was_held_when_the_round_started_test():
     assert pol.round_chosen is None
 
 
+def chosen_fit_cheap_sells_cheap_deck_chosen_on_each_big_roll_turn_test():
+    """손잡이 fit_cheap(audit/fidelity.md 35절, chosen_fit 위에서 쓴다): 레벨 8에서 골드가 30 이상인 굴리는 턴(크게 굴리는 턴)에 든 선택받은
+    자가 아이템 받는 유닛이 아닌 1~2코스트 덱 유닛의 것이면 체력과 상관없이 판다. 한 라운드에 한 번이고 판 횟수에 끝은 없다. 아이템 받는
+    유닛이 아닌 3코스트 이상 덱 유닛의 것은 둔다(34절은 체력 40 이상이면 한 판에 한 번 팔았다). 굴리지 않는 턴과 골드 30 미만은 팔지 않는다."""
+    from meta.human_bot import KNOBS, HumanPolicy
+    assert KNOBS.get('fit_cheap') is False
+
+    def policy(cheap=True, rnd=21):
+        pol = HumanPolicy(None, None, [], random.Random(0),
+                          knobs={'early_chosen': True, 'trade_chosen': True, 'chosen_fit': True, 'fit_cheap': cheap})
+        pol.set_board(SHARPSHOOTERS)
+        pol.mode, pol.last_round = 'win', rnd
+        return pol
+
+    def seat(name, health=30, gold=30):
+        p = full_board(SHOOTERS4, bench_names=(), chosen=(name,))
+        u = next(u for row in p.board for u in row if u and u.chosen)
+        p.chosen, p.health, p.gold, p.level = u.chosen, health, gold, 8
+        return p
+
+    def sells(p, pol):  # 라운드를 시작할 때 이미 들고 있었다
+        pol.round_chosen = next((u.name, u.chosen) for row in p.board for u in row if u and u.chosen)
+        return pol.trade(p, pol.last_round)
+    pol = policy()
+    assert pol.macro(seat('vayne'), 21) == '2' and sells(seat('vayne'), pol) == '4_4' and pol.fit_hunt == 21  # 체력 30이어도 판다
+    pol.last_round = 22
+    assert sells(seat('nidalee'), pol) == '4_0'  # 다음 굴리는 턴에 또 판다
+    assert sells(seat('vayne'), policy(cheap=False)) is None  # 34절 규칙: 체력 40 미만이면 둔다
+    assert sells(seat('teemo'), policy()) == '4_8'  # 2코스트도 판다
+    assert sells(seat('jinx', health=50, gold=40), policy(rnd=18)) is None  # 3코스트 덱 유닛(케넨·징크스)의 것은 둔다
+    assert sells(seat('jinx', health=50, gold=40), policy(cheap=False, rnd=18)) == '4_12'  # 34절 규칙은 노리려고 판다
+    assert sells(seat('vayne', health=80), policy()) is None  # 굴리지 않는 턴
+    assert sells(seat('vayne', gold=29), policy()) is None  # 골드 30 미만
+
+
+def chosen_fit_cheap_looks_for_holder_or_three_plus_deck_chosen_after_selling_test():
+    """손잡이 fit_cheap(audit/fidelity.md 35절): 싼 덱 유닛의 것을 판 라운드에 굴리는 동안에는 아이템 받는 유닛의 것과 3코스트 이상 덱 유닛의
+    것만 사고 다른 선택받은 자 칸은 살 수 없는 것으로 본다. 덱 밖 것을 판 라운드에 굴리는 동안에는 34절 규칙에 더해 아이템 받는 유닛이 아닌
+    1~2코스트 덱 유닛의 것도 사지 않는다. 굴리지 않을 때와 다음 라운드는 34절 그대로다."""
+    from meta.human_bot import HumanPolicy
+
+    def policy(cheap=True, rnd=21):
+        pol = HumanPolicy(None, None, [], random.Random(0),
+                          knobs={'early_chosen': True, 'trade_chosen': True, 'chosen_fit': True, 'fit_cheap': cheap})
+        pol.set_board(SHARPSHOOTERS)
+        pol.mode, pol.last_round = 'win', rnd
+        return pol
+
+    def seat(health=30, gold=30):
+        p = full_board(SHOOTERS4, bench_names=())
+        p.health, p.gold, p.level = health, gold, 8
+        return p
+
+    def sold(pol, unit, hunt):
+        pol.fit_sold, pol.fit_sold_unit = pol.last_round, unit
+        if hunt:
+            pol.fit_hunt = pol.last_round
+        return pol
+    off = ['fiora', 'irelia_enlightened_c', 'fiora', 'fiora', 'fiora']  # 덱 밖 이렐리아(3코스트)
+    low = ['fiora', 'jarvaniv_keeper_c', 'fiora', 'fiora', 'fiora']  # 덱 유닛 자르반(2코스트, 아이템은 안 받는다)
+    mid = ['fiora', 'kennen_keeper_c', 'fiora', 'fiora', 'fiora']  # 덱 유닛 케넨(3코스트, 아이템은 안 받는다)
+    top = ['fiora', 'riven_dusk_c', 'fiora', 'fiora', 'fiora']  # 아이템 받는 유닛 리븐
+    hunt = sold(policy(), ('vayne', 1), True)  # 이 라운드에 베인(1코스트 덱 유닛)을 팔았다
+    assert hunt.macro(seat(), 21) == '2'
+    assert hunt.buy(seat(), off, OPEN) is None and hunt.buy(seat(), low, OPEN) is None
+    assert hunt.buy(seat(), mid, OPEN) == '3_1' and hunt.buy(seat(), top, OPEN) == '3_1'
+    assert sold(policy(cheap=False), ('vayne', 1), True).buy(seat(), mid, OPEN) is None  # 34절: 아이템 받는 유닛의 것만
+    assert hunt.buy(seat(health=80), off, OPEN) == '3_1'  # 굴리지 않을 때는 거르지 않는다
+    four = sold(policy(), ('warwick', 4), False)  # 이 라운드에 4코스트 덱 밖 워윅을 팔았다
+    assert four.buy(seat(), low, OPEN) is None  # 싼 덱 유닛의 것은 사지 않는다
+    assert sold(policy(cheap=False), ('warwick', 4), False).buy(seat(), low, OPEN) == '3_1'  # 34절은 덱 유닛의 것이면 산다
+    assert four.buy(seat(), mid, OPEN) == '3_1' and four.buy(seat(), top, OPEN) == '3_1'
+    four.last_round = 22
+    assert four.buy(seat(), low, OPEN) == '3_1'  # 다음 라운드에는 거르지 않는다
+    one = sold(policy(), ('fiora', 1), False)  # 1코스트 덱 밖 피오라를 팔았다. 판 것보다 싸지 않아도 싼 덱 유닛의 것은 거른다
+    assert one.buy(seat(), low, OPEN) is None and sold(policy(cheap=False), ('fiora', 1), False).buy(seat(), low, OPEN) == '3_1'
+
+
 if __name__ == '__main__':
     for name, test in list(globals().items()):
         if name.endswith('_test'):

@@ -79,6 +79,10 @@ KNOBS = {'win_threshold': 2, 'lose_hp': 50, 'keep': 50, 'floor_41': 20, 'floor_4
          # 한 판에 한 번 팔고, 그 라운드에 굴리는 동안은 아이템 받는 유닛의 것만 산다. 레벨 8에서는 21절
          # 규칙(2코스트 이하를 한 번 판다) 대신 쓴다. 레벨 9와 느린 리롤 덱은 그대로다. early_chosen·trade_chosen 위에서 쓴다
          'chosen_fit': False, 'fit_gold': 30,
+         # 싼 덱 유닛의 선택받은 자도 갈아 드는 규칙 후보(audit/fidelity.md 35절, chosen_fit 위에서 쓴다): 레벨 8에서 크게 굴리는 턴에 든 선택받은
+         # 자가 아이템 받는 유닛이 아닌 1~2코스트 덱 유닛의 것이면 체력과 상관없이 판다(라운드마다 한 번). 3코스트 이상 덱 유닛의 것은 둔다. 판
+         # 라운드에 굴리는 동안에는 아이템 받는 유닛의 것을 먼저, 다음으로 3코스트 이상 덱 유닛의 것을 사고 싼 덱 유닛의 것은 사지 않는다
+         'fit_cheap': False,
          **textbook_knobs(os.environ.get('TEXTBOOK', ''))}
 
 
@@ -330,11 +334,15 @@ class HumanPolicy(DeckPolicy):
         """손잡이 chosen_fit(34절): 선택받은 자가 없을 때 살 상점 칸(없으면 None)과 다음 규칙이 볼 가림. 덱 유닛의 것을, 그 가운데 아이템
         받는 유닛의 것을 먼저 고른다(같으면 앞 칸). 아이템 받는 유닛의 것을 노리려고 판 라운드에는 굴리는 동안 그 유닛들의 것만 고르고 다른
         선택받은 자 칸은 살 수 없는 것으로 본다. 덱 밖 것을 판 라운드에는 굴리는 동안 판 것보다 싼 것과 같은 이름의 칸을 살 수 없는 것으로
-        본다. 남은 덱 밖 것은 hire(21절 규칙: 3코스트 이상이고 보드가 세질 때)가 잠깐 든다."""
+        본다. 남은 덱 밖 것은 hire(21절 규칙: 3코스트 이상이고 보드가 세질 때)가 잠깐 든다. fit_cheap(35절)이면 판 라운드에 굴리는 동안
+        아이템 받지 않는 1~2코스트 덱 유닛의 것은 고르지 않고 살 수 없는 것으로 보며, 3코스트 이상 덱 유닛의 것은 노리는 라운드에도 고른다."""
         rolling = self.rolling(player)
         holders = set(self.board['items'])
         hunt = rolling and self.fit_hunt == self.last_round
-        want = holders if hunt else self.units
+        searching = rolling and self.fit_sold == self.last_round and self.fit_sold_unit
+        cheap = self.knobs['fit_cheap'] and searching  # 35절: 판 라운드에 굴리는 동안은 아이템 받지 않는 1~2코스트 덱 유닛의 것을 거른다
+        low = {n for n in self.units if n not in holders and COST[n] < 3} if cheap else set()
+        want = self.units - low if cheap else holders if hunt else self.units
         picks = []
         for i, unit in enumerate(shop):
             if unit and unit.endswith('_c') and mask[47 + i][0]:
@@ -343,20 +351,19 @@ class HumanPolicy(DeckPolicy):
                     picks.append((name not in holders, i))
         if picks:
             return min(picks)[1], mask
-        searching = rolling and self.fit_sold == self.last_round and self.fit_sold_unit
         if hunt or searching:
             mask = list(mask)
             for i, unit in enumerate(shop):
                 if unit and unit.endswith('_c'):
                     name = unit.split('_')[0]
-                    if hunt or name == self.fit_sold_unit[0] or COST[name] < self.fit_sold_unit[1]:
+                    if hunt or name in low or name == self.fit_sold_unit[0] or COST[name] < self.fit_sold_unit[1]:
                         mask[47 + i] = [0, *mask[47 + i][1:]]
         return None, mask
 
     def refit(self, player, game_round, spots):
         """손잡이 chosen_fit(34절): 레벨 8에서 골드가 fit_gold 이상인 굴리는 턴(크게 굴리는 턴)에 든 선택받은 자를 팔 칸(없으면 None). 덱 밖 것은
         판다(라운드마다 한 번). 덱 유닛의 것은 아이템 받는 유닛의 것이 아니고 체력이 hp_low 이상일 때만 한 판에 한 번 판다. 3성과 그 라운드에 산
-        것은 둔다."""
+        것은 둔다. fit_cheap(35절)이면 덱 유닛의 것은 1~2코스트를 체력과 상관없이 라운드마다 팔고 3코스트 이상은 둔다."""
         if self.fit_sold == game_round or not self.rolling(player):
             return None
         held = next(((s, u) for s, u in spots if u.chosen), None)
@@ -366,7 +373,8 @@ class HumanPolicy(DeckPolicy):
         if u.stars >= 3 or self.round_chosen != (u.name, u.chosen) or player.gold < self.knobs['fit_gold']:
             return None
         if u.name in self.units:
-            if u.name in self.board['items'] or self.fit_hunted or player.health < self.knobs['hp_low']:
+            keep = COST[u.name] >= 3 if self.knobs['fit_cheap'] else self.fit_hunted or player.health < self.knobs['hp_low']  # 35절
+            if u.name in self.board['items'] or keep:
                 return None
             self.fit_hunted, self.fit_hunt = True, game_round
         self.fit_sold, self.fit_sold_unit = game_round, (u.name, COST[u.name])
