@@ -1398,6 +1398,123 @@ def swap_cost_max_three_keeps_four_costs_test():
     assert keep.swap(full_board(names + ['janna'], bench_names=('zilean',))) == f'5_{4 * 6}_28'  # 싼 곁가지(잔나)가 있으면 그것을 내린다
 
 
+def chosen_fit_sells_off_deck_chosen_on_each_level_eight_roll_turn_test():
+    """손잡이 chosen_fit(audit/fidelity.md 34절): 보통 덱이 레벨 8에서 골드가 30 이상인 굴리는 턴(크게 굴리는 턴)에 든 선택받은 자가 덱 밖
+    것이면 판다. 한 라운드에 한 번이고 그 라운드에 산 것은 두며, 판 횟수에 끝은 없다. 덱 유닛의 것은 21절 규칙과 달리 2코스트 이하여도 둔다.
+    다만 아이템 받는 유닛의 것이 아니면 체력이 40 이상일 때 한 판에 한 번 판다. 굴리지 않는 턴, 골드 30 미만, 레벨 7·9, 3성, 느린 리롤 덱은
+    팔지 않는다."""
+    from meta.human_bot import KNOBS, HumanPolicy
+    from meta.lobby import BOARDS
+    assert KNOBS['chosen_fit'] is False and KNOBS['fit_gold'] == 30
+
+    def policy(on=True, board=SHARPSHOOTERS, rnd=21):
+        pol = HumanPolicy(None, None, [], random.Random(0), knobs={'early_chosen': True, 'trade_chosen': True, 'chosen_fit': on})
+        pol.set_board(board)
+        pol.mode, pol.last_round = 'win', rnd
+        return pol
+
+    def seat(names, name, health=30, gold=30, level=8):
+        p = full_board(names, bench_names=(), chosen=(name,))
+        u = next(u for row in p.board for u in row if u and u.chosen)
+        p.chosen, p.health, p.gold, p.level = u.chosen, health, gold, level
+        return p
+
+    def held_at_start(pol, p):  # 라운드를 시작할 때 이미 들고 있었다(그 라운드에 산 것이 아니다)
+        pol.round_chosen = next((u.name, u.chosen) for row in p.board for u in row if u and u.chosen)
+        return pol
+
+    def sells(p, **kw):
+        return held_at_start(policy(**kw), p).trade(p, kw.get('rnd', 21))
+    off = SHOOTERS4 + ['irelia']  # 이렐리아(3코스트)는 덱 밖이다. 칸 16
+    pol = held_at_start(policy(), seat(off, 'irelia'))
+    assert pol.macro(seat(off, 'irelia'), 21) == '2'  # 체력 30, 30골드, 레벨 8: 굴리는 턴이다
+    assert pol.trade(seat(off, 'irelia'), 21) == '4_16' and pol.fit_sold_unit == ('irelia', 3)
+    assert pol.trade(seat(off, 'irelia'), 21) is None  # 한 라운드에 한 번
+    pol.last_round = 22
+    assert held_at_start(pol, seat(off, 'irelia')).trade(seat(off, 'irelia'), 22) == '4_16'  # 다음 굴리는 턴에 또 판다
+    pol.last_round, pol.round_chosen = 23, None  # 이 라운드에 샀다
+    assert pol.trade(seat(off, 'irelia'), 23) is None
+    assert sells(seat(off, 'irelia'), on=False) is None  # 끄면 21절 규칙: 3코스트는 둔다
+    assert sells(seat(off, 'irelia', health=80)) is None  # 굴리지 않는 턴
+    small = seat(off, 'irelia', gold=29)
+    assert policy().macro(small, 21) == '2' and sells(small) is None  # 굴리는 턴이어도 골드가 30 미만이면 두고 조금 굴린다
+    assert sells(seat(off, 'irelia', level=7)) is None and sells(seat(off, 'irelia', level=9)) is None
+    three = seat(off, 'irelia')
+    three.board[4][0].stars = 3
+    assert sells(three) is None  # 3성은 둔다
+    assert sells(seat(off, 'irelia'), board=next(b for b in BOARDS if b['slow'])) is None  # 느린 리롤 덱
+    assert sells(seat(SHOOTERS4, 'vayne')) is None  # 덱 유닛 베인(1코스트)은 둔다
+    assert sells(seat(SHOOTERS4, 'vayne'), on=False) == '4_4'  # 21절 규칙은 판다
+    rich = seat(SHOOTERS4, 'vayne', health=50, gold=40)
+    pol = held_at_start(policy(rnd=18), rich)
+    assert pol.macro(rich, 18) == '2' and pol.trade(rich, 18) == '4_4' and pol.fit_hunt == 18  # 아이템 받는 유닛이 아니고 넉넉하다
+    again = seat(SHOOTERS4, 'vayne', health=50, gold=60)
+    pol.last_round = 19
+    assert pol.macro(again, 19) == '2' and held_at_start(pol, again).trade(again, 19) is None  # 한 판에 한 번
+    assert sells(seat(SHOOTERS4, 'vayne', health=39, gold=40), rnd=18) is None  # 체력 40 미만
+    poor = seat(SHOOTERS4, 'vayne', health=50, gold=29)
+    assert policy(rnd=18).macro(poor, 18) == '2' and sells(poor, rnd=18) is None  # 골드 30 미만
+    holder = ['nidalee', 'vayne', 'teemo', 'jhin']  # 진은 아이템 받는 유닛이다. 칸 12
+    assert sells(seat(holder, 'jhin', health=50, gold=40), rnd=18) is None
+
+
+def chosen_fit_buys_deck_chosen_first_and_skips_off_deck_while_rolling_test():
+    """손잡이 chosen_fit(audit/fidelity.md 34절): 보통 덱이 레벨 8이고 선택받은 자가 없으면 덱 유닛의 것을 먼저 사고, 그 가운데 아이템 받는 유닛의
+    것을 가장 먼저 산다. 덱에 맞는 것이 없으면 21절 규칙대로 덱 밖 것을 잠깐 들되, 덱 밖 것을 판 라운드에 굴리는 동안에는 판 것보다 싼 것과
+    같은 이름은 사지 않는다. 아이템 받는 유닛을 노리려고 판 라운드에는 굴리는 동안 그 유닛들의 것만 산다. 레벨 9와 손잡이를 끈 경우는 그대로다."""
+    from meta.human_bot import HumanPolicy
+
+    def policy(on=True, rnd=21):
+        pol = HumanPolicy(None, None, [], random.Random(0), knobs={'early_chosen': True, 'trade_chosen': True, 'chosen_fit': on})
+        pol.set_board(SHARPSHOOTERS)
+        pol.mode, pol.last_round = 'win', rnd
+        return pol
+
+    def seat(health=30, gold=30, level=8):
+        p = full_board(SHOOTERS4, bench_names=())
+        p.health, p.gold, p.level = health, gold, level
+        return p
+    off = ['fiora', 'irelia_enlightened_c', 'fiora', 'fiora', 'fiora']  # 덱 밖 이렐리아뿐
+    both = ['fiora', 'irelia_enlightened_c', 'fiora', 'jarvaniv_keeper_c', 'fiora']  # 덱 유닛 자르반(아이템은 안 받는다)
+    holder = ['fiora', 'jarvaniv_keeper_c', 'fiora', 'riven_dusk_c', 'fiora']  # 리븐은 아이템 받는 유닛이다
+    assert policy().macro(seat(), 21) == '2' and policy().macro(seat(health=80), 21) != '2'
+    assert policy().buy(seat(), both, OPEN) == '3_3'  # 덱 유닛의 것이 먼저
+    assert policy(on=False).buy(seat(), both, OPEN) == '3_1'  # 끄면 상점 순서대로 보드가 세지는 첫 것
+    assert policy().buy(seat(), holder, OPEN) == '3_3'  # 아이템 받는 유닛의 것이 가장 먼저
+    assert policy().buy(seat(), off, OPEN) == '3_1'  # 덱에 맞는 것이 없으면 덱 밖 것을 잠깐 든다
+    four = policy()
+    four.fit_sold, four.fit_sold_unit = 21, ('warwick', 4)  # 이 라운드에 4코스트 덱 밖 워윅을 팔았다
+    assert four.buy(seat(), off, OPEN) is None  # 판 것보다 싼 이렐리아(3코스트)는 사지 않는다
+    assert four.buy(seat(), ['fiora', 'ashe_elderwood_c', 'fiora', 'fiora', 'fiora'], OPEN) == '3_1'  # 같은 코스트 애쉬는 든다
+    assert four.buy(seat(health=80), off, OPEN) == '3_1'  # 굴리지 않을 때는 거르지 않는다
+    same = policy()
+    same.fit_sold, same.fit_sold_unit = 21, ('irelia', 3)
+    assert same.buy(seat(), off, OPEN) is None  # 판 것과 같은 이름은 사지 않는다
+    assert same.buy(seat(), ['fiora', 'kalista_duelist_c', 'fiora', 'fiora', 'fiora'], OPEN) == '3_1'
+    same.last_round = 22
+    assert same.buy(seat(), off, OPEN) == '3_1'  # 다음 라운드에는 거르지 않는다
+    hunt = policy()
+    hunt.fit_hunt = 21
+    assert hunt.buy(seat(), both, OPEN) is None and hunt.buy(seat(), holder, OPEN) == '3_3'  # 노리는 라운드: 아이템 받는 유닛의 것만
+    assert policy().buy(seat(level=9), off, OPEN) == '3_1'  # 레벨 9는 그대로
+    assert policy(on=False).buy(seat(), off, OPEN) == '3_1'
+
+
+def chosen_fit_remembers_what_was_held_when_the_round_started_test():
+    """손잡이 chosen_fit(audit/fidelity.md 34절): 라운드의 첫 호출 때 든 선택받은 자를 적어 둔다(그 라운드에 산 것은 팔지 않으려고)."""
+    from meta.human_bot import HumanPolicy
+    r = deck_player(SHOOTERS4, [], gold=30)
+    r.level, r.health, r.board[1][0].chosen, r.chosen = 8, 30, 'sharpshooter', 'sharpshooter'
+    pol = HumanPolicy(r.default_agent, SHARPSHOOTERS, [], random.Random(0), knobs={'early_chosen': True, 'trade_chosen': True, 'chosen_fit': True})
+    pol(r, ['fiora'] * 5, 21, OPEN)
+    assert pol.round_chosen == ('vayne', 'sharpshooter')
+    r.board[1][0].chosen = r.chosen = False
+    pol(r, ['fiora'] * 5, 21, OPEN)
+    assert pol.round_chosen == ('vayne', 'sharpshooter')  # 같은 라운드에서는 그대로
+    pol(r, ['fiora'] * 5, 22, OPEN)
+    assert pol.round_chosen is None
+
+
 if __name__ == '__main__':
     for name, test in list(globals().items()):
         if name.endswith('_test'):

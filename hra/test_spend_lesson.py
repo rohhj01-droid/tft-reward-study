@@ -380,6 +380,10 @@ def rule_candidate_arms_join_with_plus_test():
     keep = seat('nodup+free+low8+chosen+trade+reach9+many+five+keep4')   # keep4는 5코스트를 올리려고 4코스트를 내리지 않게 한다(손잡이 swap_cost_max 3, audit/fidelity.md 32절)
     assert keep['swap_cost_max'] == 3 and keep['five_chosen'] is True and keep['buy_many'] is True and five['swap_cost_max'] == 4
     assert parse(['--arm', 'nodup+free+low8+chosen+trade+reach9+many+five+keep4', '--out', 'x.json']).arm == 'nodup+free+low8+chosen+trade+reach9+many+five+keep4'
+    fit = seat('nodup+free+low8+chosen+trade+reach9+five+keep4+fit')   # fit은 레벨 8에서 선택받은 자를 덱에 맞게 다시 들게 한다(손잡이 chosen_fit, audit/fidelity.md 34절). 고친 시뮬레이터라 many는 뺀다
+    assert fit['chosen_fit'] is True and fit['swap_cost_max'] == 3 and fit['five_chosen'] is True and fit['buy_many'] is False and keep['chosen_fit'] is False
+    for arm in ('nodup+free+low8+chosen+trade+reach9+five+keep4', 'nodup+free+low8+chosen+trade+reach9+five+keep4+fit'):
+        assert parse(['--arm', arm, '--out', 'x.json']).arm == arm
 
 
 def everyone_run_seats_the_arm_in_all_eight_seats_test():
