@@ -1458,7 +1458,7 @@ def chosen_fit_sells_off_deck_chosen_on_each_level_eight_roll_turn_test():
     assert sells(seat(holder, 'jhin', health=50, gold=40), rnd=18) is None
 
 
-def chosen_fit_buys_deck_chosen_first_and_skips_off_deck_while_rolling_test():
+def chosen_fit_buys_deck_chosen_first_and_filters_cheaper_after_selling_test():
     """손잡이 chosen_fit(audit/fidelity.md 34절): 보통 덱이 레벨 8이고 선택받은 자가 없으면 덱 유닛의 것을 먼저 사고, 그 가운데 아이템 받는 유닛의
     것을 가장 먼저 산다. 덱에 맞는 것이 없으면 21절 규칙대로 덱 밖 것을 잠깐 들되, 덱 밖 것을 판 라운드에 굴리는 동안에는 판 것보다 싼 것과
     같은 이름은 사지 않는다. 아이템 받는 유닛을 노리려고 판 라운드에는 굴리는 동안 그 유닛들의 것만 산다. 레벨 9와 손잡이를 끈 경우는 그대로다."""

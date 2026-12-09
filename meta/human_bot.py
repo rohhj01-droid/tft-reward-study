@@ -382,7 +382,7 @@ class HumanPolicy(DeckPolicy):
             for i, unit in enumerate(shop):
                 if unit and unit.endswith('_c') and COST[unit.split('_')[0]] < 5:
                     mask[47 + i] = [0, *mask[47 + i][1:]]
-        if self.fit_time(player) and not player.chosen:  # 손잡이 chosen_fit(34절): 덱에 맞는 것을 먼저, 굴리는 동안 덱 밖 것은 안 산다
+        if self.fit_time(player) and not player.chosen:  # 손잡이 chosen_fit(34절): 덱에 맞는 것을 먼저, 판 라운드에는 판 것보다 싼 것과 같은 이름을 거른다
             i, mask = self.fit_buy(player, shop, mask)
             if i is not None:
                 return '3_' + str(i)
