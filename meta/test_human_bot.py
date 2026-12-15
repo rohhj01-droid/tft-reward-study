@@ -1629,6 +1629,43 @@ def chosen_fit_trait_buys_off_deck_chosen_only_with_a_deck_trait_test():
         assert pol(r, ['irelia_enlightened_c', 'fiora', 'fiora', 'fiora', 'fiora'], 21, OPEN) == want
 
 
+def chosen_fit_low_gold_sells_a_cheap_chosen_on_roll_turns_below_thirty_gold_test():
+    """손잡이 fit_low_gold(audit/fidelity.md 37절, chosen_fit·fit_cheap 위에서 쓴다): 레벨 8에서 굴리는 턴이면 골드가 30 미만이어도 든 1~2코스트
+    선택받은 자(아이템 받는 유닛이 아닌 덱 유닛의 것, 덱 밖 것)를 판다. 3코스트 이상은 그대로 골드 30 이상일 때만 다룬다(덱 밖 것만 판다).
+    굴리지 않는 턴, 한 라운드에 두 번은 팔지 않는다."""
+    from meta.human_bot import KNOBS, HumanPolicy
+    assert KNOBS.get('fit_low_gold') is False
+
+    def policy(low=True, rnd=21):
+        pol = HumanPolicy(None, None, [], random.Random(0), knobs={'early_chosen': True, 'trade_chosen': True, 'chosen_fit': True,
+                                                                   'fit_cheap': True, 'fit_low_gold': low})
+        pol.set_board(SHARPSHOOTERS)
+        pol.mode, pol.last_round = 'win', rnd
+        return pol
+
+    def seat(names, name, health=30, gold=20):
+        p = full_board(names, bench_names=(), chosen=(name,))
+        u = next(u for row in p.board for u in row if u and u.chosen)
+        p.chosen, p.health, p.gold, p.level = u.chosen, health, gold, 8
+        return p
+
+    def sells(p, pol):  # 라운드를 시작할 때 이미 들고 있었다
+        pol.round_chosen = next((u.name, u.chosen) for row in p.board for u in row if u and u.chosen)
+        return pol.trade(p, pol.last_round)
+    pol = policy()
+    assert pol.macro(seat(SHOOTERS4, 'vayne'), 21) == '2'  # 체력 30, 20골드, 레벨 8: 굴리는 턴이다
+    assert sells(seat(SHOOTERS4, 'vayne'), pol) == '4_4'  # 1코스트 덱 유닛의 것을 판다
+    assert sells(seat(SHOOTERS4, 'vayne'), pol) is None  # 한 라운드에 한 번
+    assert sells(seat(SHOOTERS4, 'vayne'), policy(low=False)) is None  # 끄면 35절 규칙: 골드 30 미만이면 둔다
+    assert sells(seat(SHOOTERS4, 'teemo'), policy()) == '4_8'  # 2코스트 덱 유닛의 것도 판다
+    assert sells(seat(SHOOTERS4 + ['garen'], 'garen'), policy()) == '4_16'  # 덱 밖 1코스트(가렌)도 판다
+    assert sells(seat(SHOOTERS4 + ['garen'], 'garen'), policy(low=False)) is None
+    assert sells(seat(SHOOTERS4 + ['irelia'], 'irelia'), policy()) is None  # 덱 밖 3코스트는 골드 30 미만이면 둔다
+    assert sells(seat(SHOOTERS4 + ['irelia'], 'irelia', gold=30), policy()) == '4_16'  # 30 이상이면 34절대로 판다
+    assert sells(seat(SHOOTERS4, 'jinx'), policy()) is None  # 3코스트 덱 유닛의 것은 둔다
+    assert sells(seat(SHOOTERS4, 'vayne', health=80), policy()) is None  # 굴리지 않는 턴
+
+
 if __name__ == '__main__':
     for name, test in list(globals().items()):
         if name.endswith('_test'):

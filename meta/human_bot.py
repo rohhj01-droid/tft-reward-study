@@ -87,6 +87,9 @@ KNOBS = {'win_threshold': 2, 'lose_hp': 50, 'keep': 50, 'floor_41': 20, 'floor_4
          # 덱 밖 선택받은 자는 덱이 켜는 특성의 것만 사는 규칙 후보(audit/fidelity.md 36절, chosen_fit 위에서 쓴다): 보통 덱이 레벨 8일 때 덱 밖
          # 선택받은 자는 그 특성이 덱 유닛 목록만으로(상징·선택받은 자 없이) 첫 기준 인원에 닿는 특성일 때만 산다. 덱 유닛의 것은 그대로다
          'fit_trait': False,
+         # 싼 선택받은 자는 골드가 모자라도 파는 규칙 후보(audit/fidelity.md 37절, chosen_fit·fit_cheap 위에서 쓴다): 레벨 8에서 굴리는 턴이면
+         # 골드가 fit_gold 미만이어도 든 1~2코스트 선택받은 자(아이템 받는 유닛이 아닌 덱 유닛의 것, 덱 밖 것)를 판다. 3코스트 이상은 그대로다
+         'fit_low_gold': False,
          **textbook_knobs(os.environ.get('TEXTBOOK', ''))}
 
 
@@ -383,14 +386,16 @@ class HumanPolicy(DeckPolicy):
     def refit(self, player, game_round, spots):
         """손잡이 chosen_fit(34절): 레벨 8에서 골드가 fit_gold 이상인 굴리는 턴(크게 굴리는 턴)에 든 선택받은 자를 팔 칸(없으면 None). 덱 밖 것은
         판다(라운드마다 한 번). 덱 유닛의 것은 아이템 받는 유닛의 것이 아니고 체력이 hp_low 이상일 때만 한 판에 한 번 판다. 3성과 그 라운드에 산
-        것은 둔다. fit_cheap(35절)이면 덱 유닛의 것은 1~2코스트를 체력과 상관없이 라운드마다 팔고 3코스트 이상은 둔다."""
+        것은 둔다. fit_cheap(35절)이면 덱 유닛의 것은 1~2코스트를 체력과 상관없이 라운드마다 팔고 3코스트 이상은 둔다. fit_low_gold(37절)이면
+        1~2코스트는 골드가 fit_gold 미만이어도 판다."""
         if self.fit_sold == game_round or not self.rolling(player):
             return None
         held = next(((s, u) for s, u in spots if u.chosen), None)
         if held is None:
             return None
         spot, u = held
-        if u.stars >= 3 or self.round_chosen != (u.name, u.chosen) or player.gold < self.knobs['fit_gold']:
+        poor = player.gold < self.knobs['fit_gold'] and not (self.knobs['fit_low_gold'] and COST[u.name] <= 2)  # 37절
+        if u.stars >= 3 or self.round_chosen != (u.name, u.chosen) or poor:
             return None
         if u.name in self.units:
             keep = COST[u.name] >= 3 if self.knobs['fit_cheap'] else self.fit_hunted or player.health < self.knobs['hp_low']  # 35절

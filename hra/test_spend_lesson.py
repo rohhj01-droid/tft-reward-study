@@ -386,8 +386,11 @@ def rule_candidate_arms_join_with_plus_test():
     assert cheap['fit_cheap'] is True and cheap['chosen_fit'] is True and fit['fit_cheap'] is False
     trait = seat('nodup+free+low8+chosen+trade+reach9+five+keep4+fit+cheap+trait')   # trait는 레벨 8에서 덱 밖 선택받은 자를 덱이 켜는 특성의 것만 사게 한다(손잡이 fit_trait, audit/fidelity.md 36절)
     assert trait['fit_trait'] is True and trait['fit_cheap'] is True and cheap['fit_trait'] is False
+    low = seat('nodup+free+low8+chosen+trade+reach9+five+keep4+fit+cheap+lowgold')   # lowgold는 레벨 8에서 굴리는 턴이면 골드 30 미만이어도 싼 선택받은 자를 팔게 한다(손잡이 fit_low_gold, audit/fidelity.md 37절)
+    assert low['fit_low_gold'] is True and low['fit_cheap'] is True and low['fit_trait'] is False and cheap['fit_low_gold'] is False
     for arm in ('nodup+free+low8+chosen+trade+reach9+five+keep4', 'nodup+free+low8+chosen+trade+reach9+five+keep4+fit',
-                'nodup+free+low8+chosen+trade+reach9+five+keep4+fit+cheap', 'nodup+free+low8+chosen+trade+reach9+five+keep4+fit+cheap+trait'):
+                'nodup+free+low8+chosen+trade+reach9+five+keep4+fit+cheap', 'nodup+free+low8+chosen+trade+reach9+five+keep4+fit+cheap+trait',
+                'nodup+free+low8+chosen+trade+reach9+five+keep4+fit+cheap+lowgold'):
         assert parse(['--arm', arm, '--out', 'x.json']).arm == arm
 
 
