@@ -13,11 +13,12 @@ from collections import Counter, defaultdict
 from types import SimpleNamespace
 
 from analysis.battle import corner_positions
+from Simulator.origin_class_stats import tiers
 from Simulator.pool_stats import buy_cost
 from Simulator.stats import COST, round_stage
 from Simulator.utils import x_y_to_1d_coord
 from meta.human_deck import SPREAD, choose, copies, held_items, score, scout, units_of
-from meta.decks_1024 import CHAMPION_TRAITS
+from meta.decks_1024 import CHAMPION_TRAITS, trait_counts
 from meta.human_five import (FIVE_COSTS, active_of, board_units, family_buy, family_in, family_short, pick_five,
                              swap_out, trait_table)
 from meta.human_items import item_action, transfer_action
@@ -83,6 +84,9 @@ KNOBS = {'win_threshold': 2, 'lose_hp': 50, 'keep': 50, 'floor_41': 20, 'floor_4
          # 자가 아이템 받는 유닛이 아닌 1~2코스트 덱 유닛의 것이면 체력과 상관없이 판다(라운드마다 한 번). 3코스트 이상 덱 유닛의 것은 둔다. 판
          # 라운드에 굴리는 동안에는 아이템 받는 유닛의 것을 먼저, 다음으로 3코스트 이상 덱 유닛의 것을 사고 싼 덱 유닛의 것은 사지 않는다
          'fit_cheap': False,
+         # 덱 밖 선택받은 자는 덱이 켜는 특성의 것만 사는 규칙 후보(audit/fidelity.md 36절, chosen_fit 위에서 쓴다): 보통 덱이 레벨 8일 때 덱 밖
+         # 선택받은 자는 그 특성이 덱 유닛 목록만으로(상징·선택받은 자 없이) 첫 기준 인원에 닿는 특성일 때만 산다. 덱 유닛의 것은 그대로다
+         'fit_trait': False,
          **textbook_knobs(os.environ.get('TEXTBOOK', ''))}
 
 
@@ -216,6 +220,10 @@ class HumanPolicy(DeckPolicy):
                 self.switches += 1
             self.set_board(BOARDS[new])
 
+    def fill(self, player, shop, mask):
+        """빈자리 채우기(기본 봇 규칙). 그 규칙은 상점 앞 칸의 선택받은 자도 사므로 손잡이 fit_trait(36절)의 가림을 건다."""
+        return super().fill(player, shop, self.trait_mask(player, shop, mask))
+
     def sell(self, player):
         """5코스트와 바꿔 내린 유닛은 바로 판다. 그 밖에는 덱 봇 규칙(벤치가 차면 원하지 않는 유닛부터, 다 원하면 기본 봇
         규칙)인데, 기본 봇 규칙이 원하는 5코스트를 고르면 5코스트가 아닌 유닛을 대신 판다(1성 먼저, 없으면 가장 싼 것.
@@ -323,6 +331,18 @@ class HumanPolicy(DeckPolicy):
         """손잡이 chosen_fit(audit/fidelity.md 34절)이 걸리는 때인가: 보통 덱(느린 리롤 덱이 아님)이 레벨 8이다."""
         return self.knobs['chosen_fit'] and bool(self.board) and not self.slow and player.level == 8
 
+    def trait_mask(self, player, shop, mask):
+        """손잡이 fit_trait(audit/fidelity.md 36절): 보통 덱이 레벨 8이면 덱 밖 선택받은 자 칸 가운데 특성이 덱이 켜는 특성(덱 유닛 목록만으로,
+        상징·선택받은 자 없이 첫 기준 인원에 닿는 특성)이 아닌 칸을 살 수 없는 것으로 본 마스크. 걸리지 않으면 받은 마스크 그대로다."""
+        if not (self.knobs['fit_trait'] and self.fit_time(player)):
+            return mask
+        on = {t for t, n in trait_counts(self.board['units'], {}).items() if t in tiers and n >= tiers[t][0]}
+        mask = list(mask)
+        for i, unit in enumerate(shop):
+            if unit and unit.endswith('_c') and unit.split('_')[0] not in self.units and unit.split('_')[1] not in on:
+                mask[47 + i] = [0, *mask[47 + i][1:]]
+        return mask
+
     def rolling(self, player):
         """지금 교과서가 리롤을 고르는가. 미리 묻는 것이라 레벨 9 관문의 「빠른 9」 표시(fast9)는 건드리지 않는다."""
         fast9 = self.fast9
@@ -385,6 +405,7 @@ class HumanPolicy(DeckPolicy):
         상관없이), 레벨 8부터는 덱 밖 5코스트(human_five.pick_five)를 사고 4-1 전까지는 보드 유닛의 짝도 산다(후반 덱은
         벤치 유닛의 짝도, 설계 10절).
         덱의 계열이 모자라면 아직 없는 계열 유닛을 맨 먼저 사고, 덱 밖 5코스트는 사지 않는다(설계 9절)."""
+        mask = self.trait_mask(player, shop, mask)  # 손잡이 fit_trait(36절): 특성이 덱에 안 맞는 덱 밖 선택받은 자는 사지 않는다
         if self.hunting(player):  # 기다리는 동안 더 싼 선택받은 자 칸은 살 수 없는 것으로 본다
             mask = list(mask)
             for i, unit in enumerate(shop):

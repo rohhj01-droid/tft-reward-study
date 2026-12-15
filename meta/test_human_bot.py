@@ -1593,6 +1593,42 @@ def chosen_fit_cheap_looks_for_holder_or_three_plus_deck_chosen_after_selling_te
     assert one.buy(seat(), low, OPEN) is None and sold(policy(cheap=False), ('fiora', 1), False).buy(seat(), low, OPEN) == '3_1'
 
 
+def chosen_fit_trait_buys_off_deck_chosen_only_with_a_deck_trait_test():
+    """손잡이 fit_trait(audit/fidelity.md 36절, chosen_fit 위에서 쓴다): 보통 덱이 레벨 8일 때 덱 밖 선택받은 자는 그 특성이 덱이 켜는 특성
+    (덱 유닛 목록만으로 첫 기준 인원에 닿는 특성)일 때만 산다. 덱 유닛의 것은 특성과 상관없이 그대로 사고, 레벨 9는 그대로다."""
+    from meta.human_bot import KNOBS, HumanPolicy
+    assert KNOBS.get('fit_trait') is False
+
+    def policy(on=True):
+        pol = HumanPolicy(None, None, [], random.Random(0),
+                          knobs={'early_chosen': True, 'trade_chosen': True, 'chosen_fit': True, 'fit_cheap': True, 'fit_trait': on})
+        pol.set_board(SHARPSHOOTERS)
+        pol.mode, pol.last_round = 'win', 21
+        return pol
+
+    def seat(level=8):
+        p = full_board(SHOOTERS4, bench_names=())
+        p.health, p.gold, p.level = 30, 30, level
+        return p
+
+    def shop(unit):
+        return ['fiora', unit, 'fiora', 'fiora', 'fiora']
+    # SHARPSHOOTERS 덱이 켜는 특성: 명사수, 황혼, 수호자, 대장군, 닌자, 황제
+    assert policy().buy(seat(), shop('irelia_enlightened_c'), OPEN) is None  # 덱 밖 이렐리아의 깨달은 자는 덱 특성이 아니다
+    assert policy(on=False).buy(seat(), shop('irelia_enlightened_c'), OPEN) == '3_1'  # 끄면 21절 규칙대로 잠깐 든다
+    assert policy().buy(seat(), shop('katarina_warlord_c'), OPEN) == '3_1'  # 덱 밖 카타리나라도 대장군이면 산다
+    assert policy().buy(seat(), shop('katarina_fortune_c'), OPEN) is None  # 같은 카타리나라도 행운은 덱 특성이 아니다
+    assert policy(on=False).buy(seat(), shop('katarina_fortune_c'), OPEN) == '3_1'
+    assert policy().buy(seat(), shop('jinx_fortune_c'), OPEN) == '3_1'  # 덱 유닛 징크스의 것은 특성이 달라도 산다
+    assert policy().buy(seat(level=9), shop('irelia_enlightened_c'), OPEN) == '3_1'  # 레벨 9는 그대로
+    r = deck_player(SHOOTERS4, [], gold=30)
+    r.level, r.health, r.max_units = 8, 30, 5  # 빈자리 하나, 빈 벤치: 기본 봇 규칙(빈자리 채우기)이 상점 앞 칸부터 산다
+    for on, want in ((True, '3_1'), (False, '3_0')):  # 켜면 빈자리 채우기도 덱 밖 이렐리아를 건너뛴다
+        pol = HumanPolicy(r.default_agent, SHARPSHOOTERS, [], random.Random(0),
+                          knobs={'early_chosen': True, 'trade_chosen': True, 'chosen_fit': True, 'fit_cheap': True, 'fit_trait': on})
+        assert pol(r, ['irelia_enlightened_c', 'fiora', 'fiora', 'fiora', 'fiora'], 21, OPEN) == want
+
+
 if __name__ == '__main__':
     for name, test in list(globals().items()):
         if name.endswith('_test'):

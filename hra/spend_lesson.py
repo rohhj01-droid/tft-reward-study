@@ -64,7 +64,7 @@ BOOT, BOOT_SEED = 1000, 0
 LATE = {b['name'] for b in BOARDS if late_deck(b, KNOBS)}
 SLOW = {b['name'] for b in BOARDS if b['slow']}
 USE = {'nodup': ('no_dup', True), 'free': ('free_items', True), 'low8': ('low_eight', True), 'chosen': ('early_chosen', True),
-       'trade': ('trade_chosen', True), 'nine': ('nine', 'b_all'), 'nine5': ('nine', 'b_all5'), 'reach9': ('nine', 'b_reach'), 'many': ('buy_many', True), 'roll9': ('floor_9', 10), 'five': ('five_chosen', True), 'keep4': ('swap_cost_max', 3), 'fit': ('chosen_fit', True), 'cheap': ('fit_cheap', True)}  # 규칙 후보의 팔 이름 -> 교과서 손잡이와 값. '+'로 이어 함께 켠다
+       'trade': ('trade_chosen', True), 'nine': ('nine', 'b_all'), 'nine5': ('nine', 'b_all5'), 'reach9': ('nine', 'b_reach'), 'many': ('buy_many', True), 'roll9': ('floor_9', 10), 'five': ('five_chosen', True), 'keep4': ('swap_cost_max', 3), 'fit': ('chosen_fit', True), 'cheap': ('fit_cheap', True), 'trait': ('fit_trait', True)}  # 규칙 후보의 팔 이름 -> 교과서 손잡이와 값. '+'로 이어 함께 켠다
 BASE = os.environ.get('LESSON_BASE') or None  # 수업 자리가 아닌 자리의 바탕 팔(없으면 교과서 그대로). 일꾼이 물려받는다
 MADE = []  # 이 판에서 만든 정책(자리 순서). lesson_game이 판마다 비운다
 
@@ -257,7 +257,7 @@ def line(res):
 def parse(argv=None):
     """명령줄 인자. --arm none은 양쪽 모두 교과서인 대조 실행이다(자리 뽑기 흔들림을 잰다)."""
     ap = argparse.ArgumentParser()
-    ap.add_argument('--arm', choices=(*ARMS, *LATE_ARMS, *NINE_ARMS, 'lv5', 'hp3', 'nodup', 'free', 'nodup+free', 'nodup+free+low8', 'nodup+free+low8+chosen', 'nodup+free+low8+chosen+trade', 'nodup+free+low8+chosen+trade+nine', 'nodup+free+low8+chosen+trade+nine5', 'nodup+free+low8+chosen+trade+reach9', 'nodup+free+low8+chosen+trade+reach9+many', 'nodup+free+low8+chosen+trade+reach9+many+roll9', 'nodup+free+low8+chosen+trade+reach9+many+five', 'nodup+free+low8+chosen+trade+reach9+many+five+keep4', 'nodup+free+low8+chosen+trade+reach9+five+keep4', 'nodup+free+low8+chosen+trade+reach9+five+keep4+fit', 'nodup+free+low8+chosen+trade+reach9+five+keep4+fit+cheap', 'none'), required=True)
+    ap.add_argument('--arm', choices=(*ARMS, *LATE_ARMS, *NINE_ARMS, 'lv5', 'hp3', 'nodup', 'free', 'nodup+free', 'nodup+free+low8', 'nodup+free+low8+chosen', 'nodup+free+low8+chosen+trade', 'nodup+free+low8+chosen+trade+nine', 'nodup+free+low8+chosen+trade+nine5', 'nodup+free+low8+chosen+trade+reach9', 'nodup+free+low8+chosen+trade+reach9+many', 'nodup+free+low8+chosen+trade+reach9+many+roll9', 'nodup+free+low8+chosen+trade+reach9+many+five', 'nodup+free+low8+chosen+trade+reach9+many+five+keep4', 'nodup+free+low8+chosen+trade+reach9+five+keep4', 'nodup+free+low8+chosen+trade+reach9+five+keep4+fit', 'nodup+free+low8+chosen+trade+reach9+five+keep4+fit+cheap', 'nodup+free+low8+chosen+trade+reach9+five+keep4+fit+cheap+trait', 'none'), required=True)
     ap.add_argument('--everyone', action='store_true', help='여덟 자리 모두 이 팔이다')
     ap.add_argument('--group', choices=('deck15', 'deck18'), default='deck18')
     ap.add_argument('--games', type=int, default=400)

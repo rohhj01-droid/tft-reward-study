@@ -384,8 +384,10 @@ def rule_candidate_arms_join_with_plus_test():
     assert fit['chosen_fit'] is True and fit['swap_cost_max'] == 3 and fit['five_chosen'] is True and fit['buy_many'] is False and keep['chosen_fit'] is False
     cheap = seat('nodup+free+low8+chosen+trade+reach9+five+keep4+fit+cheap')   # cheap은 레벨 8에서 싼 덱 유닛의 선택받은 자도 팔고 3코스트 이상을 찾게 한다(손잡이 fit_cheap, audit/fidelity.md 35절)
     assert cheap['fit_cheap'] is True and cheap['chosen_fit'] is True and fit['fit_cheap'] is False
+    trait = seat('nodup+free+low8+chosen+trade+reach9+five+keep4+fit+cheap+trait')   # trait는 레벨 8에서 덱 밖 선택받은 자를 덱이 켜는 특성의 것만 사게 한다(손잡이 fit_trait, audit/fidelity.md 36절)
+    assert trait['fit_trait'] is True and trait['fit_cheap'] is True and cheap['fit_trait'] is False
     for arm in ('nodup+free+low8+chosen+trade+reach9+five+keep4', 'nodup+free+low8+chosen+trade+reach9+five+keep4+fit',
-                'nodup+free+low8+chosen+trade+reach9+five+keep4+fit+cheap'):
+                'nodup+free+low8+chosen+trade+reach9+five+keep4+fit+cheap', 'nodup+free+low8+chosen+trade+reach9+five+keep4+fit+cheap+trait'):
         assert parse(['--arm', arm, '--out', 'x.json']).arm == arm
 
 
