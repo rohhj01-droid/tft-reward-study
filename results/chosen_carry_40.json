@@ -1,0 +1,289 @@
+{
+ "bot": {
+  "check|all": [
+   1845,
+   7896
+  ],
+  "check|carry": [
+   650,
+   2383
+  ],
+  "items|0": [
+   650,
+   3234
+  ],
+  "items|1-2": [
+   612,
+   2656
+  ],
+  "items|3+": [
+   583,
+   2006
+  ],
+  "normal|holder": [
+   197,
+   801
+  ],
+  "normal|holder|bought before4-1": [
+   6,
+   22
+  ],
+  "normal|holder|bought lv8+": [
+   107,
+   476
+  ],
+  "normal|holder|bought lv<=7": [
+   84,
+   303
+  ],
+  "normal|holder|carry": [
+   82,
+   312
+  ],
+  "normal|off": [
+   955,
+   4550
+  ],
+  "normal|off|bought before4-1": [
+   14,
+   85
+  ],
+  "normal|off|bought lv8+": [
+   755,
+   3534
+  ],
+  "normal|off|bought lv<=7": [
+   186,
+   931
+  ],
+  "normal|off|carry": [
+   153,
+   706
+  ],
+  "normal|unit": [
+   309,
+   1339
+  ],
+  "normal|unit|bought before4-1": [
+   130,
+   534
+  ],
+  "normal|unit|bought lv8+": [
+   94,
+   448
+  ],
+  "normal|unit|bought lv<=7": [
+   85,
+   357
+  ],
+  "normal|unit|carry": [
+   133,
+   506
+  ],
+  "normal|why|a_items": [
+   115,
+   489
+  ],
+  "normal|why|b_seen": [
+   10,
+   56
+  ],
+  "normal|why|b_seen|off cost3": [
+   6,
+   32
+  ],
+  "normal|why|b_seen|off cost4": [
+   3,
+   16
+  ],
+  "normal|why|b_seen|unit cost4": [
+   1,
+   8
+  ],
+  "normal|why|c_sold": [
+   446,
+   2018
+  ],
+  "normal|why|c_sold|off cost3": [
+   205,
+   964
+  ],
+  "normal|why|c_sold|off cost4": [
+   185,
+   804
+  ],
+  "normal|why|c_sold|unit cost2": [
+   2,
+   11
+  ],
+  "normal|why|c_sold|unit cost3": [
+   33,
+   138
+  ],
+  "normal|why|c_sold|unit cost4": [
+   21,
+   101
+  ],
+  "normal|why|d_kept": [
+   522,
+   2603
+  ],
+  "normal|why|d_kept|off cost3": [
+   260,
+   1330
+  ],
+  "normal|why|d_kept|off cost4": [
+   143,
+   698
+  ],
+  "normal|why|d_kept|unit cost1": [
+   24,
+   117
+  ],
+  "normal|why|d_kept|unit cost2": [
+   1,
+   8
+  ],
+  "normal|why|d_kept|unit cost3": [
+   51,
+   261
+  ],
+  "normal|why|d_kept|unit cost4": [
+   43,
+   189
+  ],
+  "slow|holder": [
+   249,
+   774
+  ],
+  "slow|holder|bought before4-1": [
+   225,
+   693
+  ],
+  "slow|holder|bought lv<=7": [
+   24,
+   81
+  ],
+  "slow|holder|carry": [
+   232,
+   721
+  ],
+  "slow|off": [
+   12,
+   49
+  ],
+  "slow|off|bought before4-1": [
+   1,
+   2
+  ],
+  "slow|off|bought lv8+": [
+   10,
+   40
+  ],
+  "slow|off|bought lv<=7": [
+   1,
+   7
+  ],
+  "slow|unit": [
+   123,
+   383
+  ],
+  "slow|unit|bought before4-1": [
+   111,
+   348
+  ],
+  "slow|unit|bought lv8+": [
+   1,
+   3
+  ],
+  "slow|unit|bought lv<=7": [
+   11,
+   32
+  ],
+  "slow|unit|carry": [
+   50,
+   138
+  ],
+  "slow|why|a_items": [
+   17,
+   53
+  ],
+  "slow|why|d_kept": [
+   85,
+   294
+  ],
+  "slow|why|d_kept|off cost1": [
+   1,
+   2
+  ],
+  "slow|why|d_kept|off cost3": [
+   7,
+   36
+  ],
+  "slow|why|d_kept|off cost4": [
+   4,
+   11
+  ],
+  "slow|why|d_kept|unit cost1": [
+   59,
+   205
+  ],
+  "slow|why|d_kept|unit cost2": [
+   10,
+   26
+  ],
+  "slow|why|d_kept|unit cost3": [
+   4,
+   14
+  ]
+ },
+ "real": {
+  "items|0": [
+   20964,
+   108129
+  ],
+  "items|1-2": [
+   28934,
+   143180
+  ],
+  "items|3+": [
+   40895,
+   173755
+  ]
+ },
+ "post_hoc_flow": {
+  "seats": 1689,
+  "l8 rounds": 10926,
+  "l8 shops": 38715,
+  "sells": 787,
+  "sold unit": 264,
+  "seen": 2578,
+  "seen off": 2239,
+  "bought off": 930,
+  "sold off": 523,
+  "seen unit": 170,
+  "bought same round as a sell off": 308,
+  "seen holder": 169,
+  "bought unit": 116,
+  "bought holder": 111,
+  "bought same round as a sell holder": 49,
+  "bought same round as a sell unit": 51
+ },
+ "block_d_kept": {
+  "cheap deck unit, no roll turn after buying": 1,
+  "cheap deck unit, no roll turn after buying|after rounds": 0,
+  "cheap deck unit, other": 24,
+  "cheap deck unit, other|after rounds": 153,
+  "deck unit 3+ cost kept (35)": 94,
+  "deck unit 3+ cost kept (35)|after rounds": 560,
+  "off: bought in last level-8 round (no later round)": 13,
+  "off: bought in last level-8 round (no later round)|after rounds": 0,
+  "off: no roll turn after buying": 1,
+  "off: no roll turn after buying|after rounds": 6,
+  "off: rolled only with gold<30 at round start": 380,
+  "off: rolled only with gold<30 at round start|after rounds": 1919,
+  "off: rolled with gold>=30 but not sold": 9,
+  "off: rolled with gold>=30 but not sold|after rounds": 65
+ },
+ "note": "값은 [보드 수, 등수 합]. 봇은 37절 A 400판, 실제는 10.24 끝 레벨 8 보드. post_hoc_flow는 사후(보통 덱 레벨 8 끝 자리 전부의 레벨 8 라운드 셈, 값은 수). block_d_kept는 판정에 따라 한 셈((라) 보드에서 팔기를 막은 조건 어림)."
+}
