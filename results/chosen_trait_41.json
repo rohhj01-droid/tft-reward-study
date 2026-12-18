@@ -1,0 +1,351 @@
+{
+ "real": {
+  "all|fit": [
+   28118,
+   124288
+  ],
+  "all|fit|carry": [
+   13193,
+   53176
+  ],
+  "all|fit|not carry": [
+   14925,
+   71112
+  ],
+  "all|fit|not deck unit": [
+   3158,
+   14841
+  ],
+  "all|miss": [
+   13489,
+   62232
+  ],
+  "all|miss|carry": [
+   6171,
+   26468
+  ],
+  "all|miss|not carry": [
+   7318,
+   35764
+  ],
+  "check|bonus counted": [
+   90033,
+   0
+  ],
+  "check|chosen boards": [
+   90041,
+   421700
+  ],
+  "check|empty chosen_trait": [
+   752,
+   0
+  ],
+  "check|minus one": [
+   1,
+   0
+  ],
+  "check|no deck": [
+   48387,
+   234984
+  ],
+  "check|not one deck": [
+   47,
+   196
+  ],
+  "check|trait not on chosen unit": [
+   4,
+   0
+  ],
+  "check|unknown unit": [
+   0,
+   0
+  ],
+  "divine_warwick|fit": [
+   10339,
+   45779
+  ],
+  "divine_warwick|miss": [
+   4836,
+   21916
+  ],
+  "dusk|fit": [
+   11891,
+   54911
+  ],
+  "dusk|miss": [
+   4053,
+   20426
+  ],
+  "moonlight_diana|fit": [
+   243,
+   735
+  ],
+  "moonlight_diana|miss": [
+   222,
+   860
+  ],
+  "warlords|fit": [
+   2316,
+   10100
+  ],
+  "warlords|miss": [
+   1911,
+   8890
+  ],
+  "zed_ninja_shade|fit": [
+   3329,
+   12763
+  ],
+  "zed_ninja_shade|miss": [
+   2467,
+   10140
+  ]
+ },
+ "bot": {
+  "all|fit": [
+   147,
+   571
+  ],
+  "all|fit|carry": [
+   74,
+   273
+  ],
+  "all|fit|not carry": [
+   73,
+   298
+  ],
+  "all|fit|not deck unit": [
+   27,
+   108
+  ],
+  "all|miss": [
+   407,
+   1724
+  ],
+  "all|miss|carry": [
+   89,
+   357
+  ],
+  "all|miss|not carry": [
+   318,
+   1367
+  ],
+  "bootstrap F sd": [
+   0.01743,
+   0
+  ],
+  "check|chosen boards": [
+   1845,
+   7896
+  ],
+  "check|no deck": [
+   1291,
+   5601
+  ],
+  "divine_warwick|fit": [
+   24,
+   88
+  ],
+  "divine_warwick|miss": [
+   134,
+   575
+  ],
+  "dusk|fit": [
+   47,
+   197
+  ],
+  "dusk|miss": [
+   116,
+   522
+  ],
+  "moonlight_diana|fit": [
+   55,
+   230
+  ],
+  "moonlight_diana|miss": [
+   4,
+   24
+  ],
+  "warlords|fit": [
+   4,
+   21
+  ],
+  "warlords|miss": [
+   142,
+   568
+  ],
+  "zed_ninja_shade|fit": [
+   17,
+   35
+  ],
+  "zed_ninja_shade|miss": [
+   11,
+   35
+  ]
+ },
+ "post_hoc_bot_36A_fit_trait": {
+  "all|fit": [
+   186,
+   821
+  ],
+  "all|fit|carry": [
+   99,
+   426
+  ],
+  "all|fit|not carry": [
+   87,
+   395
+  ],
+  "all|fit|not deck unit": [
+   29,
+   144
+  ],
+  "all|miss": [
+   235,
+   968
+  ],
+  "all|miss|carry": [
+   80,
+   359
+  ],
+  "all|miss|not carry": [
+   155,
+   609
+  ],
+  "bootstrap F sd": [
+   0.02466,
+   0
+  ],
+  "check|chosen boards": [
+   1681,
+   7211
+  ],
+  "check|no deck": [
+   1260,
+   5422
+  ],
+  "divine_warwick|fit": [
+   33,
+   141
+  ],
+  "divine_warwick|miss": [
+   104,
+   390
+  ],
+  "dusk|fit": [
+   69,
+   304
+  ],
+  "dusk|miss": [
+   52,
+   256
+  ],
+  "moonlight_diana|fit": [
+   52,
+   228
+  ],
+  "moonlight_diana|miss": [
+   1,
+   6
+  ],
+  "warlords|fit": [
+   17,
+   105
+  ],
+  "warlords|miss": [
+   67,
+   281
+  ],
+  "zed_ninja_shade|fit": [
+   15,
+   43
+  ],
+  "zed_ninja_shade|miss": [
+   11,
+   35
+  ]
+ },
+ "post_hoc_bot_35A_fit_cheap": {
+  "all|fit": [
+   169,
+   768
+  ],
+  "all|fit|carry": [
+   100,
+   433
+  ],
+  "all|fit|not carry": [
+   69,
+   335
+  ],
+  "all|fit|not deck unit": [
+   36,
+   167
+  ],
+  "all|miss": [
+   351,
+   1506
+  ],
+  "all|miss|carry": [
+   103,
+   455
+  ],
+  "all|miss|not carry": [
+   248,
+   1051
+  ],
+  "bootstrap F sd": [
+   0.02064,
+   0
+  ],
+  "check|chosen boards": [
+   1948,
+   8633
+  ],
+  "check|no deck": [
+   1428,
+   6359
+  ],
+  "divine_warwick|fit": [
+   30,
+   109
+  ],
+  "divine_warwick|miss": [
+   132,
+   569
+  ],
+  "dusk|fit": [
+   56,
+   274
+  ],
+  "dusk|miss": [
+   105,
+   475
+  ],
+  "moonlight_diana|fit": [
+   54,
+   234
+  ],
+  "moonlight_diana|miss": [
+   1,
+   5
+  ],
+  "warlords|fit": [
+   18,
+   119
+  ],
+  "warlords|miss": [
+   105,
+   438
+  ],
+  "zed_ninja_shade|fit": [
+   11,
+   32
+  ],
+  "zed_ninja_shade|miss": [
+   8,
+   19
+  ]
+ },
+ "note": "값은 [보드 수, 등수 합]. 실제는 10.24 끝 레벨 8 보드, 봇은 37절 A 400판. post_hoc은 사후(36절 A, 35절 A 기록에 같은 셈). bootstrap F sd는 판 다시 뽑기 1,000번의 표준편차."
+}
