@@ -115,12 +115,13 @@ def lesson(arm):
 
 def lesson_game(job):
     """(시드, 팔[, 여덟 자리 모두[, 신경망]]) -> (시드, 자리마다 기록, 오류). 수업 자리 4개는 hra.evaluate.ab_game처럼 시드로 뽑는다.
-    신경망(hra/chosen_ai.py의 저장 파일)을 주면 수업 자리는 그 팔 위에서 선택받은 자 고르기를 신경망에 맡기고, 고른 기록(choices)을 남긴다."""
+    신경망(hra/chosen_ai.py나 hra/chosen_trade_ai.py의 저장 파일)을 주면 수업 자리는 그 팔 위에서 선택받은 자 고르기를 신경망에 맡기고, 고른
+    기록(choices)을 남긴다."""
     seed, arm, everyone, net = (*job, False, None)[:4]
     picked = set(range(N_PLAYERS)) if everyone else set(random.Random(seed).sample(range(N_PLAYERS), N_PLAYERS // 2))
     if net:
-        from hra.chosen_ai import seat
-    on = seat(arm, net, lesson) if net else lesson(arm)  # 이 모듈의 수업 자리 위에 짓는다(hra/chosen_ai.seat)
+        from hra.chosen_trade_ai import seat_for
+    on = seat_for(net)(arm, net, lesson) if net else lesson(arm)  # 이 모듈의 수업 자리 위에 짓는다(신경망 파일의 종류에 맞는 자리)
     MADE.clear()
     out, err = safe_play(seed, [on if i in picked else lesson(BASE) for i in range(N_PLAYERS)])
     if out is None:

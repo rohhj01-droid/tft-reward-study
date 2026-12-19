@@ -46,15 +46,15 @@ _nets = {}
 
 
 class ChoiceNet(nn.Module):
-    def __init__(self, hidden=256, heads=len(HEADS)):
+    def __init__(self, hidden=256, heads=len(HEADS), size=SIZE):
         super().__init__()
         self.heads = heads
-        self.args = {'hidden': hidden, 'heads': heads}
-        self.body = nn.Sequential(nn.Linear(SIZE, hidden), nn.ReLU(), nn.Linear(hidden, hidden), nn.ReLU(),
+        self.args = {'hidden': hidden, 'heads': heads, 'size': size}
+        self.body = nn.Sequential(nn.Linear(size, hidden), nn.ReLU(), nn.Linear(hidden, hidden), nn.ReLU(),
                                   nn.Linear(hidden, heads * 2))
 
     def forward(self, x):
-        """(배치, 158) -> (배치, 갈래 수, 2)."""
+        """(배치, 상태 칸 수) -> (배치, 갈래 수, 2). 상태 칸 수는 38절이 158, hra/chosen_trade_ai.py가 167이다."""
         return self.body(x).view(-1, self.heads, 2)
 
 
@@ -167,10 +167,12 @@ def collect_game(job):
     return seed, ([] if out is None else [t for s in out['seats'] for t in s['transitions']]), err
 
 
-def collect(arm, games, jobs, seed0, out, chunk=CHUNK):
-    """games판을 chunk판씩 묶어 out/chunk_번호.npz에 적는다. 다시 부르면 있는 묶음은 건너뛴다(같은 모으기인지 meta.json으로 본다)."""
+def collect(arm, games, jobs, seed0, out, chunk=CHUNK, game=collect_game, keys=KEYS, args=(), note=None):
+    """games판을 chunk판씩 묶어 out/chunk_번호.npz에 적는다. 다시 부르면 있는 묶음은 건너뛴다(같은 모으기인지 meta.json으로 본다).
+    hra/chosen_trade_ai.py가 같은 틀로 모을 때는 한 판을 돌리는 함수 game, 경험의 칸 이름 keys, 판 함수에 더 넘길 args, meta.json에 더 적을
+    note를 준다."""
     os.makedirs(out, exist_ok=True)
-    meta = {'arm': arm, 'seed0': seed0, 'games': games, 'chunk': chunk, **environment()}
+    meta = {'arm': arm, 'seed0': seed0, 'games': games, 'chunk': chunk, **environment(), **(note or {})}
     path = os.path.join(out, 'meta.json')
     if os.path.exists(path):
         assert json.load(open(path, encoding='utf-8')) == meta, f'{out}에 다른 모으기가 있다'
@@ -181,9 +183,9 @@ def collect(arm, games, jobs, seed0, out, chunk=CHUNK):
         return
     with pinned_pool(jobs) as pool:
         for k in todo:
-            rows = pool.map(collect_game, [(seed0 + i, arm) for i in range(k, min(k + chunk, games))])
+            rows = pool.map(game, [(seed0 + i, arm, *args) for i in range(k, min(k + chunk, games))])
             ts = [t for _, tr, _ in rows for t in tr]
-            cols = {key: np.array([t[i] for t in ts]) for i, key in enumerate(KEYS)}
+            cols = {key: np.array([t[i] for t in ts]) for i, key in enumerate(keys)}
             cols['a'], cols['d'] = cols['a'].reshape(-1), cols['d'].astype(np.float32)
             file = os.path.join(out, f'chunk_{k // chunk:04d}.npz')
             np.savez(file + '.tmp.npz', **cols, seeds=np.array([s for s, _, _ in rows]),
@@ -193,12 +195,14 @@ def collect(arm, games, jobs, seed0, out, chunk=CHUNK):
 
 
 def td_loss(net, target, b, w=W):
-    """갈래별 Q 손실(hra/plan_learn.td_loss를 고르기 하나로). 보드 세기 갈래는 가중치가 0이면 뺀다."""
+    """갈래별 Q 손실(hra/plan_learn.td_loss를 고르기 하나로). 보드 세기 갈래는 가중치가 0이면 뺀다. 경험에 할인 g가 적혀 있으면 그 값을
+    쓰고(hra/chosen_trade_ai.py: 같은 라운드 안은 1, 라운드를 넘으면 0.98의 라운드 수 제곱), 없으면 0.98이다."""
     q = net(b['s'])
     heads = [i for i, h in enumerate(HEADS) if h != 'value' or w.get('value', 0.0)]
+    gamma = b['g'].unsqueeze(1) if 'g' in b else GAMMA
     with torch.no_grad():
         a2 = combined(net(b['s2']), w).masked_fill(~b['m2'], float('-inf')).argmax(1)
-        y = b['r'] + GAMMA * (1 - b['d']).unsqueeze(1) * _pick(target(b['s2']), a2)
+        y = b['r'] + gamma * (1 - b['d']).unsqueeze(1) * _pick(target(b['s2']), a2)
     return F.smooth_l1_loss(_pick(q, b['a'])[:, heads], y[:, heads])
 
 
@@ -207,10 +211,11 @@ def fit(arrays, updates=UPDATES, seed=1):
     torch.manual_seed(seed)
     torch.set_num_threads(1)
     rng = np.random.default_rng(seed)
-    net, target = ChoiceNet(), ChoiceNet()
+    size = np.asarray(arrays['s']).shape[1]
+    net, target = ChoiceNet(size=size), ChoiceNet(size=size)
     target.load_state_dict(net.state_dict())
     opt = torch.optim.Adam(net.parameters(), lr=LR)
-    t = {k: torch.as_tensor(np.asarray(arrays[k])) for k in KEYS}
+    t = {k: torch.as_tensor(np.asarray(arrays[k])) for k in (*KEYS, 'g') if k in arrays}
     losses = []
     for step in range(1, updates + 1):
         idx = torch.as_tensor(rng.integers(0, len(t['s']), BATCH))

@@ -76,15 +76,20 @@ class Recorder:
         self.pending = None
         if plan is None or not legal(plan, m):
             return
-        units = board_units(player)
-        r = np.array([0.0 if place is None else 1 - 2 * (place - 1) / (N_PLAYERS - 1),
-                      -min((hp0 - max(player.health, 0)) / 20, 1.0),
-                      0.0 if done else getattr(player, 'last_interest', 0) / 5,
-                      active_tiers(units) / 11,
-                      len(units) / 9,
-                      board_value(units)], dtype=np.float32)
+        r = self.reward(player, hp0, done, place)
         self.transitions.append((s, m, np.array(plan, dtype=np.int64), r, next_state, done, next_mask))
         self.rounds.append(game_round)
+
+    @staticmethod
+    def reward(player, hp0, done, place=None):
+        """한 라운드의 보상 여섯 갈래(등수, 잃은 체력, 이자, 특성 단계, 보드 유닛 수, 보드 값). hp0은 그 라운드를 시작할 때의 체력이다."""
+        units = board_units(player)
+        return np.array([0.0 if place is None else 1 - 2 * (place - 1) / (N_PLAYERS - 1),
+                         -min((hp0 - max(player.health, 0)) / 20, 1.0),
+                         0.0 if done else getattr(player, 'last_interest', 0) / 5,
+                         active_tiers(units) / 11,
+                         len(units) / 9,
+                         board_value(units)], dtype=np.float32)
 
     def finish(self, player, place):
         """탈락하거나 판이 끝났을 때 한 번. 마지막 판단에 등수 보상과 끝 표시를 붙인다."""

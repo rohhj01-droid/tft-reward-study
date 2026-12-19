@@ -144,6 +144,7 @@ def shop_mask(player, mask):
 class HumanPolicy(DeckPolicy):
     # 덱에 들어가는 유닛이면 특성이 달라도 선택받은 자를 산다(실제 1등의 52%가 그랬다, 유저 결정 2026-10-09)
     chosen_any_trait = True
+    keep_chosen = False  # 참이면 캐리 아이템 옮기기 규칙이 선택받은 자를 팔지 않는다(hra/chosen_trade_ai.py)
 
     def __init__(self, agent, board, others, rng, knobs=None):
         self.agent = agent
@@ -203,7 +204,7 @@ class HumanPolicy(DeckPolicy):
                 or self.fill(player, shop, mask) or (self.flex() and self.strongest(player))  # 후반 덱은 팔기 전에 올린다
                 or self.sell(player) or self.sell_chosen(player) or (self.knobs['free_items'] and self.free_holder(player))
                 or self.buy(player, shop, mask) or self.swap(player)
-                or (None if self.flex() else transfer_action(player, self.board))  # 후반 덱은 4-1 전에 옮기기를 미룬다
+                or (None if self.flex() else transfer_action(player, self.board, self.keep_chosen))  # 후반 덱은 4-1 전에 옮기기를 미룬다
                 or item_action(player, self.board, self.mode or 'win', game_round, mask)
                 or self.reposition(player, game_round) or (self.knobs['trade_chosen'] and self.trade(player, game_round))
                 or self.macro(player, game_round))
