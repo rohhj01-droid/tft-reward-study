@@ -160,6 +160,22 @@ def roll_is_asked_when_the_rule_stops_without_a_chosen_test():
     assert '2' not in acts and ROLL not in kinds(pol)
 
 
+def the_roll_the_ai_chose_goes_through_the_rule_chain_test():
+    """「굴린다」는 규칙 사슬 안에서(돈 쓰는 규칙 바로 앞에서) 나온다. 그래서 수업 자리의 호출을 감싸서 적는 도구(audit/fidelity_process의
+    과정 기록)와 수업 자리가 세는 「레벨 8부터 굴린 횟수」가 AI가 굴린 것도 한 번씩 센다."""
+    from hra import spend_lesson
+    p = deck_player(['jhin', 'vayne', 'nidalee'], gold=10)
+    p.level = 8
+    pol = policy({ROLL: 1}, p)
+    seen, inner = [], spend_lesson.Lesson.__call__
+    spend_lesson.Lesson.__call__ = lambda self, *a: seen.append(inner(self, *a)) or seen[-1]
+    try:
+        acts = [pol(p, ['fiora'] * 5, 21, OPEN) for _ in range(30)]
+    finally:
+        spend_lesson.Lesson.__call__ = inner
+    assert seen == acts and acts.count('2') >= 2 and pol.rolls8 == acts.count('2')
+
+
 def bench_cleanup_sells_another_unit_instead_of_the_chosen_test():
     """벤치 정리 규칙이 선택받은 자를 고르면 선택받은 자가 아닌 벤치 유닛 가운데 값이 가장 작은 것을 대신 판다(파는 것은 AI가 고른다)."""
     from hra.spend_lesson import lesson
@@ -322,6 +338,20 @@ def collect_train_and_measure_run_end_to_end_test():
         seed, rows, err = lesson_game((990311, ARM, False, path))
         assert err is None and sum('choices' in r for r in rows) == 4
         assert all(c[1] in (SELL, BUY, ROLL) and c[-1] in (0, 1) for r in rows for c in r.get('choices', []))
+        # agree: 신경망들이 같은 상태에서 같은 것을 고른 몫을 적는다(같은 신경망 둘이면 1)
+        from hra.chosen_trade_ai import agree
+        other = os.path.join(d, 'net2.pt')
+        train([data], seed=1, out=other, updates=20)
+        res = agree([path, other], [data], os.path.join(d, 'agree.json'))
+        assert res['states'] == meta['transitions'] and 0 <= res['all_same'] <= 1 and set(res['by_kind']) == {'sell', 'buy', 'roll'}
+        assert agree([path, path], [data], os.path.join(d, 'agree_same.json'))['all_same'] == 1.0
+        # 끝 보드·과정 기록 도구(audit/fidelity_process)가 여덟 자리 모두 신경망인 판을 적는다. AI가 굴린 것도 굴린 횟수에 든다
+        from audit import fidelity_process  # 읽으면 수업 자리의 호출을 감싼다(이 검사가 끝이라 뒤에 영향이 없다)
+        from hra import spend_lesson
+        seed, final, build, err = fidelity_process.game((990312, ARM, path))
+        assert err is None and len(final) == 8 and len(build['rounds']) == 8
+        rolled = sum(c[1] == ROLL and c[-1] == 1 for pol in spend_lesson.MADE for c in pol.choices)
+        assert sum(r['rolls'] for seat in build['rounds'] for r in seat) >= rolled
 
 
 if __name__ == '__main__':

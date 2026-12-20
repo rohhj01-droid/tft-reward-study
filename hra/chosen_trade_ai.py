@@ -5,6 +5,7 @@
   팔까(0)       선택받은 자를 들고 있으면 라운드의 첫 행동 때 한 번. 1이면 그 자리에서 판다. 3성은 묻지 않는다.
   살까(1)       선택받은 자가 없고 상점에 살 수 있는 선택받은 자가 떴으면 그 상점에 한 번. 1이면 그 자리에서 산다.
   더 굴릴까(2)  선택받은 자가 없고 규칙이 할 일을 다 했으면(돈 쓰는 규칙이 굴리기를 멈췄으면) 그 상점에 한 번. 1이면 한 번 굴린다.
+물음은 모두 규칙 사슬 안에서 나와서, 수업 자리의 호출을 감싸 적는 도구(audit/fidelity_process)가 AI가 고른 행동도 그대로 본다.
 선택받은 자를 사고팔던 규칙(성적표 20·21·30·34·35·37절, 기본 봇의 처음 본 것 사기·덱 밖 것 팔기·빈자리 채우기·벤치 정리·캐리 아이템
 옮기기)은 이 자리에서 꺼지거나 선택받은 자를 건너뛴다. 덱, 레벨, 리롤, 배치, 아이템은 수업 팔의 규칙 그대로다.
 
@@ -14,6 +15,7 @@
 실행:
   python -m hra.chosen_trade_ai collect --arm ARM --games 9000 --jobs 4 --seed0 820000 --out checkpoints/chosen_trade/random
   python -m hra.chosen_trade_ai train --data checkpoints/chosen_trade/random --seed 1 --out checkpoints/chosen_trade/s1.pt
+  python -m hra.chosen_trade_ai agree --nets s1.pt s2.pt s3.pt --data checkpoints/chosen_trade/random --out agree.json
   python -m hra.chosen_trade_ai collect --arm ARM --net checkpoints/chosen_trade/s1.pt --explore 0.2 --games 3000 --jobs 4 \\
       --seed0 830000 --out checkpoints/chosen_trade/more
 """
@@ -74,6 +76,7 @@ class TradeSeat(Recorder):
     def __init__(self, *a, **k):
         super().__init__(*a, **k)
         assert self.knobs['early_chosen'], '팔 이름에 chosen이 있어야 한다(든 선택받은 자를 보드에 올리는 규칙)'
+        assert self.knobs['trade_chosen'], '팔 이름에 trade가 있어야 한다(그 규칙의 자리에서 「더 굴릴까」를 묻는다)'
         self.start_recording()
         self.pend = None  # 미뤄 둔 고르기 [상태, 고르기, 보상 합, 넘어간 라운드 수]
         self.hp0 = self.seen_round = self.sell_round = self.buy_shop = self.roll_shop = self.now = None
@@ -91,12 +94,8 @@ class TradeSeat(Recorder):
             self.seen_round, self.shop_no = game_round, 0
             self.settle(player)
         self.now = shop, mask, game_round
-        act = super().__call__(player, shop, game_round, mask)  # 규칙의 첫 단계(host)에서 「팔까」「살까」를 묻는다
-        if act == '0' and not player.chosen and player.gold >= 2 and self.roll_shop != (game_round, self.shop_no):
-            self.roll_shop = game_round, self.shop_no
-            if self.ask(ROLL, player, game_round, None):
-                act = '2'
-                self.rolls8 += player.level >= 8  # 수업 자리가 세는 「레벨 8부터 굴린 횟수」에 넣는다
+        # 물음은 규칙 사슬 안에서 나온다: 첫 단계(host)에서 「팔까」「살까」, 돈 쓰는 규칙 바로 앞(trade)에서 「더 굴릴까」
+        act = super().__call__(player, shop, game_round, mask)
         if act == '2':
             self.shop_no += 1
         return act
@@ -128,7 +127,14 @@ class TradeSeat(Recorder):
         """덱 밖 선택받은 자를 파는 규칙을 끈다."""
 
     def trade(self, player, game_round):
-        """굴리는 턴에 선택받은 자를 파는 규칙(21·30·34·35·37절)을 끈다."""
+        """굴리는 턴에 선택받은 자를 파는 규칙(21·30·34·35·37절)을 끈다. 그 자리는 다른 규칙이 할 일을 다 하고 돈 쓰는 규칙만 남은
+        때다. 선택받은 자가 없고 돈 쓰는 규칙도 넘기려 하고 골드가 2 이상이면 그 상점에 한 번 「더 굴릴까」를 묻는다."""
+        if (not player.chosen and player.gold >= 2 and self.roll_shop != (game_round, self.shop_no)
+                and self.macro(player, game_round) == '0'):
+            self.roll_shop = game_round, self.shop_no
+            if self.ask(ROLL, player, game_round, None):
+                return '2'
+        return None
 
     def trait_mask(self, player, shop, mask):
         """규칙은 선택받은 자를 사지 않는다. 상점의 선택받은 자 칸을 모두 살 수 없는 것으로 본다(사기와 빈자리 채우기 둘 다)."""
@@ -259,26 +265,61 @@ def collect(arm, games, jobs, seed0, out, net=None, explore=None, chunk=CHUNK):
     chosen_ai.collect(arm, games, jobs, seed0, out, chunk, game=collect_game, keys=KEYS_G, args=(net, explore), note=note)
 
 
-def train(data, seed, out, updates=UPDATES):
-    """collect 폴더들(data)의 경험을 합쳐 배운다. 신경망 파일에 종류(trade), 물음마다 1을 고르는 몫, 모은 폴더들의 meta를 적는다."""
-    # ponytail: 경험을 통째로 메모리에 올린다(3백만 개면 4GB쯤). 모자라면 다음 상태를 따로 적지 말고 다음 줄의 상태를 쓰게 고친다
-    files = sorted(f for d in data for f in glob.glob(os.path.join(d, 'chunk_*.npz')))
-    parts = []
+def read(data, keys):
+    """collect 폴더들(data)의 묶음 파일에서 keys 칸을 읽어 합친다 -> (칸별 배열, 파일 수). 두 번 올리지 않게 크기를 먼저 세고 채운다."""
+    # ponytail: 경험을 통째로 메모리에 올린다(9,000판에 3GB쯤). 모자라면 다음 상태를 따로 적지 말고 다음 줄의 상태를 쓰게 고친다
+    files = sorted(f for d in data for f in glob.glob(os.path.join(d, 'chunk_*.npz')) if not f.endswith('.tmp.npz'))
+    sizes = []
     for f in files:
         with np.load(f) as z:
-            parts.append({k: z[k] for k in KEYS_G})
-    arrays = {k: np.concatenate([z[k] for z in parts]) for k in KEYS_G}
+            sizes.append(len(z['d']))
+    out, at = {}, 0
+    for f, n in zip(files, sizes):
+        with np.load(f) as z:
+            for k in keys:
+                if k not in out:
+                    out[k] = np.empty((sum(sizes), *z[k].shape[1:]), z[k].dtype)
+                out[k][at:at + n] = z[k]
+        at += n
+    return out, len(files)
+
+
+def train(data, seed, out, updates=UPDATES):
+    """collect 폴더들(data)의 경험을 합쳐 배운다. 신경망 파일에 종류(trade), 물음마다 1을 고르는 몫, 모은 폴더들의 meta를 적는다."""
+    arrays, files = read(data, KEYS_G)
     net, losses = fit(arrays, updates, seed)
     with torch.no_grad():
         v = torch.cat([combined(net(x), W) for x in torch.as_tensor(arrays['s']).split(65536)])
     kind, yes = arrays['s'][:, STATE_SIZE:STATE_SIZE + 3].argmax(1), (v[:, 1] > v[:, 0]).numpy()
-    meta = {'kind': 'trade', 'files': len(files), 'transitions': len(yes), 'seed': seed, 'updates': updates,
+    meta = {'kind': 'trade', 'files': files, 'transitions': len(yes), 'seed': seed, 'updates': updates,
             'loss_last1000': float(np.mean(losses[-1000:])),
             'asked': {n: int((kind == k).sum()) for k, n in enumerate(NAMES)},
             'yes_share': {n: float(yes[kind == k].mean()) if (kind == k).any() else None for k, n in enumerate(NAMES)},
             'data': [json.load(open(os.path.join(d, 'meta.json'), encoding='utf-8')) for d in data]}
     save(net, out, **meta)
     print(json.dumps(meta, ensure_ascii=False))
+
+
+def agree(nets, data, out):
+    """신경망들이 모은 경험(data 폴더들)의 상태에서 같은 것을 고른 몫(모두, 물음마다)과 신경망마다 1을 고른 몫, 두 고르기의 값 차
+    (절댓값 평균)를 out에 적는다."""
+    s = torch.as_tensor(read(data, ['s'])[0]['s'])
+    kind, picks, gaps = s[:, STATE_SIZE:STATE_SIZE + 3].argmax(1).numpy(), [], []
+    for path in nets:
+        net = load(path)
+        with torch.no_grad():
+            v = torch.cat([combined(net(x), W) for x in s.split(65536)])
+        picks.append((v[:, 1] > v[:, 0]).numpy())
+        gaps.append((v[:, 1] - v[:, 0]).abs().numpy())
+    same = np.all(np.array(picks) == picks[0], axis=0)
+    res = {'nets': [os.path.basename(p) for p in nets], 'states': len(same), 'all_same': float(same.mean()),
+           'by_kind': {n: {'states': int((kind == k).sum()), 'all_same': float(same[kind == k].mean()),
+                           'yes_share': [float(p[kind == k].mean()) for p in picks],
+                           'gap': [float(g[kind == k].mean()) for g in gaps]} for k, n in enumerate(NAMES)}}
+    with open(out, 'w', encoding='utf-8') as f:
+        json.dump(res, f, ensure_ascii=False, indent=1)
+    print(json.dumps(res, ensure_ascii=False))
+    return res
 
 
 if __name__ == '__main__':
@@ -297,8 +338,14 @@ if __name__ == '__main__':
     t.add_argument('--seed', type=int, default=1)
     t.add_argument('--updates', type=int, default=UPDATES)
     t.add_argument('--out', required=True)
+    g = sub.add_parser('agree')
+    g.add_argument('--nets', nargs='+', required=True)
+    g.add_argument('--data', nargs='+', required=True)
+    g.add_argument('--out', required=True)
     a = ap.parse_args()
     if a.cmd == 'collect':
         collect(a.arm, a.games, a.jobs, a.seed0, a.out, a.net, a.explore)
-    else:
+    elif a.cmd == 'train':
         train(a.data, a.seed, a.out, a.updates)
+    else:
+        agree(a.nets, a.data, a.out)
