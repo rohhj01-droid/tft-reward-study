@@ -46,7 +46,7 @@ def share(gs, k):
     return sum(g[k][0] for g in gs) / n if n else float('nan')
 
 
-def main(paths):
+def compare(paths):
     runs = [games(p) for p in paths]
     out = {k: {'share': [share(r, k) for r in runs], 'n': [sum(g[k][1] for g in r) for r in runs]} for k in KEYS}
     if len(runs) == 2:
@@ -62,8 +62,8 @@ def main(paths):
             m = sum(draws[k]) / 1000
             out[k]['diff'] = out[k]['share'][1] - out[k]['share'][0]
             out[k]['se'] = (sum((x - m) ** 2 for x in draws[k]) / 999) ** .5
-    print(json.dumps(out, indent=1))
+    return out
 
 
 if __name__ == '__main__':
-    main(sys.argv[1:])
+    print(json.dumps(compare(sys.argv[1:]), indent=1))
