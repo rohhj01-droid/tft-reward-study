@@ -57,6 +57,14 @@ BOTH = np.ones(2, bool)
 _kinds = {}
 
 
+def off(text):
+    """'sell+roll' 같은 글 -> 늘 0을 고르게 꺼 둘 물음들. 모르는 이름은 오류다(오타 때문에 다 켠 채 도는 일을 막는다)."""
+    return frozenset(NAMES.index(w) for w in text.split('+') if w)
+
+
+OFF = off(os.environ.get('TRADE_OFF', ''))  # 45절 확인 실행: 이 물음들은 묻기는 하되 늘 0(둔다 / 넘긴다 / 그만 굴린다)을 고른다
+
+
 def wanted_traits(board):
     """덱이 받는 선택받은 자 특성. 메타 덱 다섯(meta/decks_1024.py)으로 분류되는 덱은 BunnyMuffins 10.24b 목록, 나머지는 덱 이름의 특성
     (meta/pit.chosen_of)이다. 덱이 없으면 빈 집합."""
@@ -194,7 +202,9 @@ class TradeSeat(Recorder):
         self.hp0 = player.health
 
     def pick(self, kind, s):
-        """고르기 하나(0 / 1). 신경망이 없거나 explore의 비율로는 RANDOM의 비율로 무작위로 고른다."""
+        """고르기 하나(0 / 1). 신경망이 없거나 explore의 비율로는 RANDOM의 비율로 무작위로 고른다. 꺼 둔 물음(OFF)은 늘 0이다."""
+        if kind in OFF:
+            return 0
         if self.net_path and self.choice_rng.random() >= self.explore:
             return choose(load(self.net_path), s, BOTH)
         return int(self.choice_rng.random() < RANDOM[kind])

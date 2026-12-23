@@ -111,6 +111,35 @@ def sell_is_asked_once_a_round_first_and_never_for_three_stars_test():
     assert not pol(p, ['fiora'] * 5, 21, OPEN).startswith('4_') and SELL not in kinds(pol)
 
 
+def a_question_switched_off_is_always_answered_no_test():
+    """TRADE_OFF로 끈 물음은 늘 0을 고른다(45절 확인 실행의 「팔까」 끔, 「더 굴릴까」 끔). 다른 물음은 그대로이고, 모르는 이름은 오류다."""
+    from hra import chosen_trade_ai as t
+    assert t.OFF == frozenset() and t.off('sell') == {SELL} and t.off('sell+roll') == {SELL, ROLL}
+    try:
+        t.off('sel')
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('모르는 이름을 받았다')
+    old = t.RANDOM, t.OFF
+    t.RANDOM = (1.0, 1.0, 1.0)  # 신경망 없는 자리가 늘 1을 고르게 한다
+
+    def first():
+        p, u = chosen_vayne()
+        pol = t.seat(ARM)(p.default_agent, SHARPSHOOTERS, [], random.Random(0))
+        pol.macro_plan = lambda p, game_round: (p.level, 20, False)
+        return pol(p, ['fiora'] * 5, 21, OPEN), pol
+    try:
+        act, pol = first()
+        assert act.startswith('4_') and pol.choices[0][1] == SELL and pol.choices[0][-1] == 1  # 끄지 않으면 판다
+        t.OFF = t.off('sell')
+        act, pol = first()
+        assert not act.startswith('4_') and pol.choices[0][1] == SELL and pol.choices[0][-1] == 0
+        assert pol.pick(BUY, None) == 1 and pol.pick(ROLL, None) == 1
+    finally:
+        t.RANDOM, t.OFF = old
+
+
 def buy_is_asked_once_a_shop_and_rules_never_buy_a_chosen_test():
     """「살까」는 선택받은 자가 없고 상점에 살 수 있는 선택받은 자가 떴으면 그 상점에 한 번 묻는다. 「산다」면 그 자리에서 사고, 「넘긴다」면
     어느 규칙으로도 사지 않는다(덱 유닛의 것, 덱을 정하기 전 처음 본 것, 빈자리 채우기)."""
