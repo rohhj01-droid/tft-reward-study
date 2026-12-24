@@ -16,7 +16,7 @@
 두 가지를 잰다.
   1) 게임 흐름: 실제 환경(tft_simulator)을 8명 모두 넘기기만 하게 돌리고, 계획 단계가 시작될 때마다
      player_0의 골드, 레벨, 경험치를 기록한다. 전투 함수는 가짜로 바꿔 player_0이 대전에서 늘 이기거나
-     늘 지게 하고, PvE는 늘 지게 해서 전리품이 섞이지 않게 한다. 같은 조건을 위 규칙으로 계산해 비교한다.
+     늘 지게 하고, PvE는 늘 지게 하고 구슬을 열지 않아 전리품이 섞이지 않게 한다. 같은 조건을 위 규칙으로 계산해 비교한다.
   2) 행동 하나씩: 경험치 구매, 새로고침, 챔피언 구매(선택받은 자 포함), 판매, 이자 상한, 연승 골드.
 
     PYTHONPATH=<june> python audit/diff_economy.py
@@ -30,6 +30,7 @@ import numpy as np
 
 import Simulator.champion as champion_module
 import Simulator.config as sim_config
+import Simulator.minion as minion_module
 from Simulator.champion import champion
 from Simulator.observation.token.basic_observation import ObservationToken
 from Simulator.player import Player
@@ -100,6 +101,7 @@ def sim_flow(win):
 
     snaps = {}
     real_run, real_start, real_log = champion_module.run, Player.start_round, sim_config.LOGMESSAGES
+    real_orbs = minion_module.open_orbs
 
     def record(self, t_round):
         real_start(self, t_round)
@@ -108,6 +110,8 @@ def sim_flow(win):
 
     # 로그를 끈다. 켜 두면 실행한 폴더에 log.txt가 생긴다
     champion_module.run, Player.start_round, sim_config.LOGMESSAGES = fake_run, record, False
+    # 진 크립도 잡은 몬스터 몫의 구슬을 주게 됐다(크립 보상 고침). 가짜 전투로는 잡은 수가 뜻이 없으니 구슬을 열지 않는다
+    minion_module.open_orbs = lambda *a, **k: None
     try:
         env = parallel_env(TFTConfig(observation_class=ObservationToken, max_actions_per_round=1))
         obs, info = env.reset()
@@ -117,6 +121,7 @@ def sim_flow(win):
             obs, _, _, _, _ = env.step({a: np.array([0, 0, 0]) for a in obs})
     finally:
         champion_module.run, Player.start_round, sim_config.LOGMESSAGES = real_run, real_start, real_log
+        minion_module.open_orbs = real_orbs
     return snaps
 
 

@@ -134,7 +134,7 @@ EXPECTED = [(i, '기본 능력치', lambda i=i: sim_base(i), every(expected_base
      lambda: [it.item_mr_decrease['ionic_spark'], it.damage['ionic_spark'], it.item_range['ionic_spark']],
      every([0.60, 2.25, 2]), '위키 2020-12: 2칸 안 마저 40% 감소, 최대 마나의 225%'),
     ('bramble_vest', '가시 피해(별)·대기', lambda: [it.damage['bramble_vest'], it.cooldown['bramble_vest']],
-     every([[0, 80, 100, 150], 2500]), '공식 10.19 100/140/200 ⇒ 80/100/150, 위키 2020-12: 2.5초'),
+     every([[0, 80, 100, 150, 250], 2500]), '공식 10.19 100/140/200 ⇒ 80/100/150, 4성 250은 10.24 게임 데이터, 위키 2020-12: 2.5초'),
     ('guardian_angel', '부활 체력·대기', lambda: [it.heal['guardian_angel'], it.cooldown['guardian_angel']],
      every([400, 2000]), '위키 2020-12: 2초 뒤 체력 400'),
     ('redemption', '죽을 때 아군 회복', lambda: it.heal['redemption'], every(800), '위키 2020-12: 800'),

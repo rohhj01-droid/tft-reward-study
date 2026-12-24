@@ -50,6 +50,7 @@ class FakePlayer:
         self.opponent = None
         self.combat = False
         self.start_time = 0
+        self.creep_plan = None  # 크립 보상 계획: 첫 크립에서 minion_round가 만든다(loot_rng도)
 
     def loss_round(self, damage):
         pass
@@ -119,7 +120,8 @@ def main():
     gr.log_to_file_start = gr.log_to_file_combat = lambda: None
     g = gr.Game_Round({}, None, None)
     rounds = round_table(g)
-    real_run = champion_module.run
+    real_run, real_orbs = champion_module.run, minion.open_orbs
+    minion.open_orbs = lambda *a, **k: None  # 가짜 플레이어는 구슬을 못 받는다
     rows, cells = [], 0
     try:
         for patch in PATCHES:
@@ -152,7 +154,7 @@ def main():
                 if DAMAGE_PER_UNIT[n] != exp:
                     rows.append([patch, '살아남은 유닛 피해', f'{n}명', exp, DAMAGE_PER_UNIT[n], '위키 V10.8'])
     finally:
-        champion_module.run = real_run
+        champion_module.run, minion.open_orbs = real_run, real_orbs
 
     path = os.path.join(HERE, 'mismatch_stage_damage.csv')
     with open(path, 'w', newline='', encoding='utf-8') as f:
