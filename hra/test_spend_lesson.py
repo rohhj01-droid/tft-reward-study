@@ -398,6 +398,9 @@ def rule_candidate_arms_join_with_plus_test():
         assert items['kayn_form'] is True and items['gloves'] is True and items['spare'] == when and items['fit_low_gold'] is True
         assert low['kayn_form'] is False and low['gloves'] is False and low['spare'] is None
         assert parse(['--arm', arm, '--out', 'x.json']).arm == arm
+    for one_out in ('form+gloves', 'form+spare4', 'gloves+spare40'):  # 하나씩 떼어 까닭을 찾는 팔
+        arm = 'nodup+free+low8+chosen+trade+reach9+five+keep4+fit+cheap+lowgold+' + one_out
+        assert parse(['--arm', arm, '--out', 'x.json']).arm == arm
 
 
 def everyone_run_seats_the_arm_in_all_eight_seats_test():

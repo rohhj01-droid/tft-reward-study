@@ -1145,6 +1145,8 @@ def free_items_sells_benched_off_deck_item_holder_test():
     assert on().free_holder(p) == '4_29'  # 아이템을 든 피오라(덱 밖)를 판다. 아이템이 없는 가렌은 둔다
     p.item_bench = ['bf_sword'] * 9 + [None]
     assert on().free_holder(p) is None  # 아이템 둘이 돌아올 자리가 없다
+    p.bench[1].items = ['thieves_gloves', 'zephyr', 'bf_sword']
+    assert on().free_holder(p) == '4_29'  # 도적의 장갑이 빌려준 둘은 돌아오지 않아서 한 자리면 된다
     p = held('azir')
     p.bench[0].items = ['bramble_vest']
     assert on().free_holder(p) is None  # 덱 유닛은 두다
@@ -1707,6 +1709,9 @@ def makes_thieves_gloves_test():
     assert act([glove], teemo=[glove], on=False) is None
     assert act(['tear_of_the_goddess', glove], teemo=[glove]) == '6_8_1'  # 눈물로 정의의 손길을 만들지 않는다
     assert act([glove], jhin=[glove]) is None  # 캐리가 든 장갑에는 붙이지 않는다(세 칸을 다 차지한다)
+    assert act(['bf_sword', glove], teemo=[glove], jhin=['infinity_edge']) == '6_8_1'  # 캐리가 이미 가진 무한의 대검을 티모에게 또 만들지 않는다
+    no_jhin = item_player([Unit(name='teemo', stars=2, items=[glove])], ['bf_sword', glove])
+    assert item_action(no_jhin, SHARPSHOOTERS, 'lose', 15, FULL, {'gloves': True}) == '6_0_1'  # 진이 아직 없을 때도 같다(덱 유닛에 만들면 못 옮긴다)
     assert act(['thieves_gloves'], slot=5) == '6_8_0'
     assert act(['thieves_gloves'], slot=5, on=False) is None
 
@@ -1747,6 +1752,9 @@ def puts_leftover_items_on_the_board_test():
     assert act(tear, riven=['sunfire_cape', 'chain_vest']) == '6_12_1'  # 짝이 맞으면 마저 만든다(지금 규칙)
     assert [act(tear, *when) for when in (('stage5', 20), ('stage4', 14), ('hp40', 30, 40), (None, 30, 1))] == [None] * 4
     assert [act(tear, *when) for when in (('stage4', 15), ('hp40', 12, 39))] == ['6_12_1'] * 2
+    pair = item_player([Unit(name='jhin', stars=2, items=['infinity_edge'])], ['negatron_cloak', 'negatron_cloak'])
+    pair.health = 30
+    assert item_action(pair, SHARPSHOOTERS, 'lose', 12, FULL, {'spare': 'hp40'}) is None  # 3단계까지는 짝이 있는 조각을 아낀다(4번 규칙)
     assert act('mages_cap', slot=5) == '6_12_1'  # 특성 아이템은 때와 상관없다
     assert act('mages_cap', slot=5, closed=[12]) == '6_4_1'  # 받을 수 없는 유닛(이미 그 특성)은 건너뛴다
     assert act('sunfire_cape', closed=[12]) == '6_4_1'  # 고유 아이템이라 리븐은 하나 더 못 받는다
@@ -1779,6 +1787,11 @@ def leftover_items_do_not_get_in_the_way_of_the_deck_test():
     assert act([garen, ('jhin', [])], [glove, 'bf_sword']) == '6_4_1'  # 칸의 두 조각으로 진의 무한의 대검을 만든다
     assert act([garen, ('jhin', [])], [glove, 'bf_sword'], spare=None) == '6_0_0'
     assert act([garen, full], [glove]) == '6_0_0'  # 덱에 쓸 데가 없으면 가렌이 마저 만든다
+    # 덱 밖 가렌이 진이 이미 가진 무한의 대검을 완성하면 옮기기 규칙이 가렌을 판다. 만들지 않고, 장갑은 최후의 속삭임이 없는 진에게 올린다
+    assert act([('garen', ['zephyr', 'bf_sword']), full], [glove]) == '6_4_0'
+    assert act([('garen', ['bf_sword']), ('jhin', ['infinity_edge', 'zephyr', 'redemption'])], [glove]) == '6_0_0'  # 진이 꽉 차면 팔리지 않으니 만든다
+    # 진이 아직 없으면 무한의 대검이 될 두 조각은 남는 것이 아니다. 덱 유닛에게 올리면 거기서 완성되어 진이 못 받는다
+    assert act([('teemo', ['zephyr'])], ['bf_sword', glove]) is None
 
 
 if __name__ == '__main__':

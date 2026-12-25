@@ -1,17 +1,21 @@
 """48절: 끝 보드에서 남는 아이템을 어떻게 썼나를 실제 챌린저 기록(10.24)과 견준다. 결과가 나오기 전에 만들었다(2026-12-25).
   python -I -X utf8 audit/leftover_items.py --real <대전 기록 CSV>     실제 기록을 모아 REAL의 표를 찍는다(모은 수만, 식별 칸은 읽지 않는다)
-  python -m audit.leftover_items <끝 보드 기록> [<견줄 끝 보드 기록>]     audit/fidelity_process.py가 --final로 적은 파일
+  python -m audit.leftover_items <끝 보드 기록> [<견줄 끝 보드 기록>]     audit/fidelity_process.py가 --final로 적은 파일. 뒤엣것이 켠 쪽이다
+  python -m audit.leftover_items --pick <끝 보드 기록>...     남는 아이템을 올리는 때 고르기(48절 「3번의 때 고르기」)
 재는 것(끝 보드마다): 도적의 장갑이 있나, 낱개 조각을 든 유닛이 있나, 유닛에 붙은 조각 수(완성 아이템은 2, 도적의 장갑도 2), 특성 아이템이 있나
-(마지막 것은 참고만). 등수(1~2등, 3~8등)와 끝난 단계(5, 6, 7)가 같은 실제 보드의 평균을 빼서 「실제와의 차」를 낸다. 표준오차는 판 단위다."""
+(마지막 것은 참고만). 등수(1~2등, 3~8등)와 끝난 단계(4, 5, 6, 7)가 같은 실제 보드의 평균을 빼서 「실제와의 차」를 낸다. 표준오차는 판 단위다."""
 import csv
 import json
 import re
 import sys
 from collections import Counter
+from math import copysign
 
 NAMES = ('도적의 장갑', '낱개 조각 든 유닛', '붙은 조각 수', '특성 아이템')
-# (1~2등인가, 끝난 단계) -> 위 넷의 평균. --real로 만든 값이다. 5단계에 끝난 1~2등은 실제 기록이 넷뿐이라 6단계 것을 쓴다
+GROUPS = ('4단계에 끝남', '5단계부터 3~8등', '1~2등')
+# (1~2등인가, 끝난 단계) -> 위 넷의 평균. --real로 만든 값이다. 4·5단계에 끝난 1~2등은 실제 기록이 여섯뿐이라 6단계 것을 쓴다
 REAL = {
+    (False, 4): (0.066, 0.455, 8.442, 0.169),  # 보드 5130개
     (False, 5): (0.115, 0.296, 13.142, 0.292),  # 보드 49584개
     (False, 6): (0.128, 0.330, 17.071, 0.353),  # 보드 59361개
     (False, 7): (0.134, 0.343, 20.594, 0.423),  # 보드 1288개
@@ -35,7 +39,7 @@ def real(path):
         if not row['patch_version'].startswith('10.24'):
             continue
         stage = min(7, 2 + (int(row['last_round']) - 5) // 7)
-        if stage < 5:
+        if stage < 4:
             continue
         units = [[i.strip() for i in held.split(',') if i.strip()] for _, held in UNIT.findall(row['units'])]
         key = int(row['placement']) <= 2, stage
@@ -46,27 +50,28 @@ def real(path):
         print(f'    {key}: ({", ".join(f"{v / n[key]:.3f}" for v in total[key])}),  # 보드 {n[key]}개')
 
 
-def seats(path):
-    """판마다 [(재는 것 넷, 같은 등수·단계의 실제 평균)]. 5단계 전에 끝난 자리는 뺀다."""
+def seats(rows):
+    """판마다 [(재는 것 넷, 같은 등수·단계의 실제 평균, GROUPS의 번호)]. 4단계 전에 끝난 자리는 뺀다. 실제 기록처럼 같은 이름은 한 장만 센다(별이 큰 쪽)."""
     from Simulator.item_stats import basic_items, item_builds, trait_items
     from Simulator.stats import round_stage
     emblems = set(trait_items.values())
     games = {}
-    for game in json.load(open(path, encoding='utf-8'))['rows']:
+    for game in rows:
         games[game['seed']] = out = []
         for s in game['seats']:
-            stage = min(7, round_stage(s['last_slot']))
-            if stage < 5:
+            stage, top = min(7, round_stage(s['last_slot'])), s['place'] <= 2
+            if stage < 4:
                 continue
-            top = s['place'] <= 2
-            units = [([1 if i in basic_items else 2 for i in u[3] if i in basic_items or i in item_builds], 'thieves_gloves' in u[3],
-                      any(i in emblems for i in u[3])) for u in s['units']]
-            out.append((measures(units), REAL[top, 6 if top and stage == 5 else stage]))
+            held = {u[0]: u[3] for u in sorted(s['units'], key=lambda u: u[2])}.values()
+            units = [([1 if i in basic_items else 2 for i in items if i in basic_items or i in item_builds], 'thieves_gloves' in items,
+                      any(i in emblems for i in items)) for items in held]
+            out.append((measures(units), REAL[top, max(6, stage) if top else stage], 2 if top else int(stage > 4)))
     return games
 
 
-def gap(games):
-    """실제와의 차(자리 평균)와 판 단위 표준오차, 판마다의 남은 값(다른 실행과 짝지을 때 쓴다)."""
+def gap(games, group=None):
+    """재는 것마다 (실제와의 차(자리 평균), 판 단위 표준오차, 판마다의 남은 값(다른 실행과 짝지을 때 쓴다)). group을 주면 그 묶음의 자리만."""
+    games = {seed: [(x, r) for x, r, g in seats if group in (None, g)] for seed, seats in games.items()}
     n = sum(map(len, games.values()))
     out = []
     for k in range(4):
@@ -76,30 +81,72 @@ def gap(games):
     return n, out
 
 
-def verdict(a, b):
-    """앞 실행의 차 a와 뒤 실행의 차 b(차, 표준오차, 판마다의 남은 값) -> (더 멀어진 만큼, 그 표준오차, 말)."""
-    far = abs(b[0]) - abs(a[0])
-    se = sum((b[2].get(s, 0) - a[2].get(s, 0)) ** 2 for s in {*a[2], *b[2]}) ** .5
-    return far, se, '가까워졌다' if far < 0 else '2 표준오차 넘게 멀어졌다' if far > 2 * se else '멀어졌지만 2 표준오차 안이다'
+def distance(cells):
+    """실제와의 거리. 칸이 여럿이면(묶음 셋) 평균이다."""
+    return sum(abs(d) for d, _, _ in cells) / len(cells)
 
 
-def main(paths):
-    runs = [gap(seats(p)) for p in paths]
-    for p, (n, cells) in zip(paths, runs):
-        print(p.replace('\\', '/').split('/')[-1], '자리', n, '|', ' | '.join(f'{name} {d:+.3f} ± {se:.3f}' for name, (d, se, _) in zip(NAMES, cells)))
+def farther(a, b):
+    """앞 실행의 칸들 a와 뒤 실행의 칸들 b -> (뒤 실행이 실제에서 더 먼 만큼, 같은 판끼리 짝지은 표준오차). 차가 0을 넘어 부호가 바뀌면 남은 값의 부호도 뒤집는다."""
+    pull = Counter()
+    for sign, cells in ((1, b), (-1, a)):
+        for d, _, left in cells:
+            for seed, v in left.items():
+                pull[seed] += sign * copysign(1, d) * v / len(cells)
+    return distance(b) - distance(a), sum(v * v for v in pull.values()) ** .5
+
+
+def word(far, se):
+    return '2 표준오차 넘게 가까워졌다' if far < -2 * se else '2 표준오차 넘게 멀어졌다' if far > 2 * se else '2 표준오차 안이다'
+
+
+def pick(runs):
+    """{이름: (낱개 조각의 세 묶음 칸, 붙은 조각 수의 세 묶음 칸)} -> 고른 이름. 낱개 조각의 거리가 가장 짧은 것. 거기서 1 표준오차 안인 것이 더 있으면 그
+    가운데 붙은 조각 수의 거리가 가장 짧은 것."""
+    best = min(runs, key=lambda p: distance(runs[p][0]))
+    tied = [p for p in runs if p == best or (lambda far, se: far < se)(*farther(runs[best][0], runs[p][0]))]
+    return min(tied, key=lambda p: distance(runs[p][1]))
+
+
+def kayn(rows):
+    """케인이 보드나 벤치에 있는 끝 보드의 수와, 그 가운데 형태 아이템이 칸에 남은 수."""
+    left = [any(i.startswith('kayn') for i in s['items']) for g in rows for s in g['seats'] if any(u[0] == 'kayn' for u in s['units'] + s['bench'])]
+    return len(left), sum(left)
+
+
+def main(paths, picking=False):
+    names, rows = [p.replace('\\', '/').split('/')[-1] for p in paths], [json.load(open(p, encoding='utf-8'))['rows'] for p in paths]
+    games = [seats(r) for r in rows]
+    if picking:
+        runs = {name: [[gap(g, group)[1][k] for group in range(3)] for k in (1, 2)] for name, g in zip(names, games)}
+        for name, cells in runs.items():
+            print(name, ' | '.join(f'{NAMES[k]} 거리 {distance(c):.3f} (' + ', '.join(f'{g} {d:+.3f} ± {se:.3f}' for g, (d, se, _) in zip(GROUPS, c)) + ')'
+                                   for k, c in zip((1, 2), cells)))
+        return print('고른 것:', pick(runs))
+    runs = [gap(g) for g in games]
+    for name, r, (n, cells) in zip(names, rows, runs):
+        print(name, '자리', n, '|', ' | '.join(f'{what} {d:+.3f} ± {se:.3f}' for what, (d, se, _) in zip(NAMES, cells)),
+              '| 케인 있는 보드 {}개 가운데 형태 아이템이 남은 것 {}개'.format(*kayn(r)))
     if len(runs) == 2:
-        for name, a, b in zip(NAMES, runs[0][1], runs[1][1]):
-            far, se, word = verdict(a, b)
-            print(f'  {name}: 실제와의 거리 {abs(a[0]):.3f} -> {abs(b[0]):.3f} ({far:+.3f} ± {se:.3f}) {word}')
+        for what, a, b in zip(NAMES, runs[0][1], runs[1][1]):
+            far, se = farther([a], [b])
+            print(f'  {what}: 실제와의 차 {a[0]:+.3f} -> {b[0]:+.3f}, 거리 {far:+.3f} ± {se:.3f} {word(far, se)}')
 
 
 if __name__ == '__main__':
     # 장갑 든 유닛은 빌린 아이템 둘을 빼고 2로, 그 낱개 조각도 세지 않는다
     assert measures([([2, 1], False, False), ([2, 1, 2], True, False), ([], False, False)]) == (True, True, 5, False)
     assert measures([([2, 1, 2], True, True)]) == (True, False, 2, True)
-    assert [verdict((a, 1, {1: 0}), (b, 1, {1: se}))[2] for a, b, se in ((-.3, .1, .1), (.1, -.5, .1), (.1, .2, .1))] == [
-        '가까워졌다', '2 표준오차 넘게 멀어졌다', '멀어졌지만 2 표준오차 안이다']
+    cell = lambda d, *left: (d, None, dict(enumerate(left)))
+    assert [round(v, 6) for v in farther([cell(-.3, .1, -.1)], [cell(-.1, .1, -.1)])] == [-.2, 0]  # 두 실행이 판마다 똑같이 움직인다
+    assert [round(v, 6) for v in farther([cell(-.3, .3, -.4)], [cell(.1, .3, -.4)])] == [-.2, 1]  # 부호가 바뀌면 남은 값이 더해진다
+    assert [word(f, .1) for f in (-.3, -.1, .1, .3)] == ['2 표준오차 넘게 가까워졌다', '2 표준오차 안이다', '2 표준오차 안이다', '2 표준오차 넘게 멀어졌다']
+    three = lambda d, noise, parts: ([cell(d, noise)] * 3, [cell(parts, 0)] * 3)
+    assert pick({'가': three(.1, 0, 2), '나': three(-.2, .5, 1), '다': three(.9, .1, 0)}) == '나'  # 나는 1 표준오차 안이고 조각 수가 더 가깝다
+    assert pick({'가': three(.1, 0, 2), '나': three(-.2, .05, 1)}) == '가'
+    assert kayn([{'seats': [{'units': [['kayn']], 'bench': [], 'items': ['kayn_rhast']}, {'units': [], 'bench': [['kayn']], 'items': []},
+                            {'units': [], 'bench': [], 'items': ['kayn_rhast']}]}]) == (2, 1)
     if sys.argv[1] == '--real':
         real(sys.argv[2])
     else:
-        main(sys.argv[1:])
+        main([a for a in sys.argv[1:] if a != '--pick'], sys.argv[1] == '--pick')

@@ -18,8 +18,9 @@
 손잡이 셋(audit/fidelity.md 48절, 끄면 위 그대로다).
 kayn_form: 형태 아이템이 칸에 있으면 케인의 형태를 고른다(복제기 다음).
 gloves: 4에서 방어 아이템 다음에, 장갑 조각이 둘이면 도적의 장갑을 만든다. 칸에 있는 완성된 것도 준다.
-spare: 맨 끝에, 칸에 남은 아이템(특성 아이템은 바로, 그 밖은 LATE의 때부터)을 보드 유닛에게 올린다. 0은 덱의 아이템이 되는 것만 먼저 하고
-   나머지는 2 다음에 한다.
+spare: 맨 끝에, 칸에 남은 아이템(특성 아이템은 바로, 완성 아이템과 짝 없는 조각은 LATE의 때부터)을 보드 유닛에게 올린다. 0은 덱의 아이템이
+   되는 것만 먼저 하고 나머지는 2 다음에 한다.
+gloves나 spare를 켜면 0에서 먼저 치는 덱의 아이템은 캐리에게 아직 모자란 것뿐이다(first).
 """
 from collections import Counter
 
@@ -142,7 +143,11 @@ def _spare_holder(player, board, item, allowed):
 def item_action(player, board, mode, game_round, mask, knobs={}):
     ok = lambda idx, coord: coord is not None and bool(mask[37 + idx][coord])
     comps = [(i, it) for i, it in enumerate(player.item_bench) if it in basic_items and it not in SKIP]
-    deck_items = {it for held in board['items'].values() for it in held} if board else set()
+    wanted = [it for n in carriers(board) for it in board['items'][n] if it not in SKIP] if board else []
+    have, need = _held_completed(player), Counter(wanted)
+    lacking = {it for it in wanted if have[it] < need[it]}  # 캐리에게 아직 모자란 추천 아이템
+    in_vain = {it for _, u in _board(player) if board and u.name in carriers(board) and _room(u)
+               for it in board['items'][u.name] if it in own_items(u)} - lacking  # 자리 남은 캐리가 이미 든 추천 아이템
 
     dup = next((i for i, it in enumerate(player.item_bench) if it == 'champion_duplicator'), None)
     if dup is not None and board and any(slot is None for slot in player.bench):  # 복제기: 1성 덱 유닛의 사본 만들기
@@ -161,21 +166,30 @@ def item_action(player, board, mode, game_round, mask, knobs={}):
             if u.name == 'kayn' and ok(idx, coord):
                 return f'6_{coord}_{idx}'
 
+    def first(u):
+        """u에게 먼저 만들 덱의 아이템. gloves나 spare를 켜면 캐리에게 아직 모자란 것만이고, 덱 유닛은 제 추천 아이템만이다(덱의 다른 유닛에
+        만들면 캐리에게 못 옮긴다)."""
+        if not (board and (knobs.get('gloves') or knobs.get('spare'))):
+            return {it for held in board['items'].values() for it in held} if board else set()
+        return lacking & set(board['items'].get(u.name, ())) if u.name in board['units'] else lacking
+
     def finish(only=None):
-        """만들다 만 아이템 마저 만들기. only(유닛)를 주면 그 안의 아이템이 될 때만."""
+        """만들다 만 아이템 마저 만들기. only(유닛)를 주면 그 안의 아이템이 될 때만. spare를 켜면 in_vain을 덱 밖 유닛에 만들지 않는다
+        (transfer_action이 그 유닛을 헛되이 판다)."""
         for coord, u in _board(player):
             if u.items and u.items[-1] in basic_items and len(u.items) <= 3:
                 pairs = {**PAIR, (GLOVE, GLOVE): GLOVES} if knobs.get('gloves') and not (board and u.name in carriers(board)) else PAIR
                 partners = [(idx, pairs[key]) for idx, c in comps
                             if (key := tuple(sorted((u.items[-1], c)))) in pairs]
-                partners.sort(key=lambda p: (p[1] not in deck_items, p[1] not in DEFENSIVE, p[1] != GLOVES))
+                partners.sort(key=lambda p: (p[1] not in first(u), p[1] not in DEFENSIVE, p[1] != GLOVES))
                 for idx, made in partners:
-                    if ok(idx, coord) and (only is None or made in only(u)):
+                    spoils = knobs.get('spare') and made in in_vain and u.name not in board['units']
+                    if ok(idx, coord) and (only is None or made in only(u)) and not spoils:
                         return f'6_{coord}_{idx}'
         return None
 
     # 0. 만들다 만 아이템 마저 만들기. spare를 켜면 올려 둔 남는 조각이 덱에 쓸 새 조각을 먼저 가져가지 않게, 덱의 아이템이 되는 것만 먼저다
-    if act := (finish(lambda u: board['items'].get(u.name, ()) if board else ()) or finish(lambda u: deck_items)) if knobs.get('spare') else finish():
+    if act := (finish(lambda u: board['items'].get(u.name, ()) if board else ()) or finish(first)) if knobs.get('spare') else finish():
         return act
 
     for idx, it in enumerate(player.item_bench):  # 1. 아이템 칸의 완성 아이템 주기
@@ -203,13 +217,9 @@ def item_action(player, board, mode, game_round, mask, knobs={}):
             return None
         return next((act for item in DEFENSIVE if (act := start(item, coord))), None)
 
-    if board:  # 2. 목표 덱 캐리 아이템 만들기
-        have = _held_completed(player)
-        wanted = [it for n in carriers(board) for it in board['items'][n] if it not in SKIP]
-        need = Counter(wanted)
-        for item in wanted:
-            if have[item] < need[item] and (act := start(item, _recipient(player, board, item, starting=True))):
-                return act
+    for item in wanted:  # 2. 목표 덱 캐리 아이템 만들기
+        if item in lacking and (act := start(item, _recipient(player, board, item, starting=True))):
+            return act
     if knobs.get('spare') and (act := finish()):
         return act
 
@@ -228,8 +238,9 @@ def item_action(player, board, mode, game_round, mask, knobs={}):
 
     if knobs.get('spare'):  # 남는 아이템 올리기
         late = LATE[knobs['spare']](player, game_round)
+        loose = late and len(comps) == 1  # 짝이 있는 조각은 남는 것이 아니다: 3단계까지는 아끼는 것(4번), 그 뒤는 캐리를 기다리는 것(2번)이다
         for idx, it in enumerate(player.item_bench):
-            if it in trait_items.values() or late and (it in item_builds and it != GLOVES or it in basic_items and it != 'spatula'):
+            if it in trait_items.values() or late and it in item_builds and it != GLOVES or loose and it in basic_items and it != 'spatula':
                 coord = _spare_holder(player, board, it, lambda c: ok(idx, c))
                 if coord is not None:
                     return f'6_{coord}_{idx}'

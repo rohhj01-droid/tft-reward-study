@@ -17,7 +17,7 @@ from Simulator.origin_class_stats import tiers
 from Simulator.pool_stats import buy_cost
 from Simulator.stats import COST, round_stage
 from Simulator.utils import x_y_to_1d_coord
-from meta.human_deck import SPREAD, choose, copies, held_items, score, scout, units_of
+from meta.human_deck import SPREAD, choose, copies, held_items, own_items, score, scout, units_of
 from meta.decks_1024 import CHAMPION_TRAITS, trait_counts
 from meta.human_five import (FIVE_COSTS, active_of, board_units, family_buy, family_in, family_short, pick_five,
                              swap_out, trait_table)
@@ -541,7 +541,7 @@ class HumanPolicy(DeckPolicy):
             return None
         wanted, free = self.wanted(player), sum(it is None for it in player.item_bench)
         for i, u in enumerate(player.bench):
-            if u and u.items and not u.chosen and u.name not in wanted and len(u.items) <= free:
+            if u and u.items and not u.chosen and u.name not in wanted and len(own_items(u)) <= free:
                 return f'4_{28 + i}'
         return None
 
