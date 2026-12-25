@@ -350,10 +350,33 @@ def emblem_is_made_when_it_raises_a_trait_level_test():
     assert act(three, rod, knobs={}) is None  # 끄면 만들지 않는다
     assert act(['vayne', 'thresh', 'aatrox', 'jhin'], rod) is None  # 황혼 둘에 하나를 더해도 단계가 안 오른다
     assert act(['garen', 'vi', 'aatrox', 'jhin'], ['spatula', 'giants_belt']) is None  # 총사령관 셋이 되지만 황혼 덱이 안 쓰는 특성이다
-    assert act(['garen', 'vi', 'aatrox', 'jhin'], ['spatula', 'giants_belt'], deck=None) == '6_8_0'  # 덱이 없으면 단계만 본다
+    assert act(['garen', 'vi', 'aatrox', 'jhin'], ['spatula', 'giants_belt'], deck=None) is None  # 덱이 없으면 만들지 않는다
     assert act(['vayne', 'thresh', 'riven', 'garen'], rod) == '6_12_0'  # 황혼 유닛은 못 받는다. 덱 유닛이 없으면 덱 밖 유닛에게
     assert act(three, ['needlessly_large_rod'], held={'aatrox': ['spatula']}) == '6_12_0'  # 주걱을 들고 온 유닛에 마저 만든다
     assert act(three, ['needlessly_large_rod'], held={'thresh': ['spatula']}) is None  # 황혼 유닛이 든 주걱으로는 못 만든다
+
+
+def emblem_must_also_raise_the_level_on_the_target_deck_test():
+    """좋은 특성의 둘째 조건(작은 시험 뒤에 고침, audit/fidelity.md 49절): 목표 덱의 유닛만 선 보드에서도 그 하나로 단계가 올라야 한다.
+    선택받은 자가 덱 유닛이면 그 특성을 하나 더 센다. 예전 조건(덱에 그 특성 유닛이 첫 기준 - 1명 이상)으로는 끝 보드에서 꺼지거나 단계를
+    못 올리는 것을 만들었다. 덱이 그 특성 아이템을 추천한 유닛(총사령관 덱의 파이크)이 먼저 받는다."""
+    from meta.human_items import item_action
+    from meta.lobby import BOARDS
+    dusks = next(b for b in BOARDS if b['name'] == 'Chosen Dusks')
+    warlords = next(b for b in BOARDS if b['name'] == 'Chosen Warlords')
+    knobs = {'emblem': True}
+    p = item_player(plain(['thresh', 'vayne', 'jhin']), ['spatula', 'chain_vest'])  # 선봉대 1 -> 2로 오르지만 덱은 선봉대 둘이라 2 -> 3
+    assert item_action(p, dusks, 'win', 12, FULL, knobs) is None
+    p = item_player(plain(['vayne', 'thresh', 'aatrox', 'jhin']), ['spatula', 'needlessly_large_rod'])
+    p.board[1][0].chosen = p.chosen = 'dusk'  # 황혼 2 + 선택받은 자 = 3 -> 4로 오르지만 덱은 5 + 1 = 6이라 7이 돼도 그대로다
+    assert item_action(p, dusks, 'win', 12, FULL, knobs) is None
+    seven = ['garen', 'nidalee', 'jarvaniv', 'vi', 'katarina', 'xinzhao', 'azir', 'pyke']  # 총사령관 일곱 + 파이크(칸 1)
+    p = full_board(seven, chosen=('garen',))  # 총사령관 7 + 선택받은 자 = 8 -> 9, 덱도 8 -> 9
+    p.item_bench = ['spatula', 'giants_belt'] + [None] * 8
+    assert item_action(p, warlords, 'win', 30, FULL, knobs) == '6_1_0'
+    p = full_board(seven)  # 선택받은 자가 없으면 7 -> 8이라 안 만든다
+    p.item_bench = ['spatula', 'giants_belt'] + [None] * 8
+    assert item_action(p, warlords, 'win', 30, FULL, knobs) is None
 
 
 def trait_table_counts_an_emblem_on_either_copy_test():

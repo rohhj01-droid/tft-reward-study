@@ -147,16 +147,20 @@ def _spare_holder(player, board, item, allowed):
 
 
 def _emblem(player, board, comps, ok):
-    """주걱으로 특성 아이템 만들기(손잡이 emblem, audit/fidelity.md 49절): 행동 하나 또는 None. 좋은 특성은 지금 보드에서 그 하나로 단계가 오르고
-    목표 덱에 그 특성 유닛이 (첫 기준 인원 - 1)명 이상인 것이다(덱이 없으면 앞의 것만). 덱에 그 특성 유닛이 많은 것이 먼저다. 주걱을 든 보드 유닛이
-    있으면 거기에 조각을 올려 마저 만든다. 없으면 칸의 주걱을 받을 유닛에게 올린다: 그 특성이 없고 새로 시작할 수 있는 보드 유닛 가운데 덱 유닛,
-    추천 아이템이 들어갈 자리를 막지 않는 유닛, 아이템이 많은 유닛, 비싼 유닛 순서다(실제 기록: 다른 완성 아이템이 가장 많은 유닛이 58%)."""
+    """주걱으로 특성 아이템 만들기(손잡이 emblem, audit/fidelity.md 49절): 행동 하나 또는 None. 좋은 특성은 지금 보드에서 그 하나로 단계가 오르고,
+    목표 덱의 유닛만 선 보드에서도 그 하나로 단계가 오르는 것이다(선택받은 자가 덱 유닛이면 그 특성을 하나 더 센다. 덱이 없으면 만들지 않는다).
+    덱에 그 특성 유닛이 많은 것이 먼저다. 주걱을 든 보드 유닛이 있으면 거기에 조각을 올려 마저 만든다. 없으면 칸의 주걱을 받을 유닛에게 올린다:
+    그 특성이 없고 새로 시작할 수 있는 보드 유닛 가운데 덱이 그 특성 아이템을 추천한 유닛, 덱 유닛, 추천 아이템이 들어갈 자리를 막지 않는 유닛,
+    아이템이 많은 유닛, 비싼 유닛 순서다(실제 기록: 다른 완성 아이템이 가장 많은 유닛이 58%)."""
+    if not board:
+        return None
     on = _board(player)
     now = trait_table([u for _, u in on])
-    deck = Counter(t for n in set(board['units']) for t in CHAMPION_TRAITS[n]) if board else None
+    deck = Counter(t for n in set(board['units']) for t in CHAMPION_TRAITS[n])
+    deck.update(u.chosen for u in units_of(player) if u.chosen and u.name in board['units'])
     level = lambda t, n: sum(n >= s for s in tiers[t])
-    good = lambda t: level(t, now.get(t, 0) + 1) > level(t, now.get(t, 0)) and (deck is None or deck[t] + 1 >= tiers[t][0])
-    cands = sorted(((idx, t) for idx, c in comps if c in EMBLEM and good(t := EMBLEM[c])), key=lambda p: -(deck[p[1]] if deck else 0))
+    good = lambda t: level(t, now.get(t, 0) + 1) > level(t, now.get(t, 0)) and level(t, deck[t] + 1) > level(t, deck[t])
+    cands = sorted(((idx, t) for idx, c in comps if c in EMBLEM and good(t := EMBLEM[c])), key=lambda p: -deck[p[1]])
     lacks = lambda u, t: t not in CHAMPION_TRAITS[u.name] and trait_items[t] not in u.items
     for coord, u in on:
         if u.items and u.items[-1] == 'spatula':
@@ -166,17 +170,18 @@ def _emblem(player, board, comps, ok):
     spatula = next((i for i, it in enumerate(player.item_bench) if it == 'spatula'), None)
     if spatula is None:
         return None
-    names = carriers(board) if board else []
+    names = carriers(board)
 
-    def rank(cu):
+    def rank(cu, t):
         u = cu[1]
         unmade = sum(it not in u.items for it in board['items'][u.name]) if u.name in names else 0
-        return bool(board) and u.name in board['units'], len(u.items) + 1 + unmade <= 3, len(u.items), COST[u.name], u.stars
+        return (trait_items[t] in board['items'].get(u.name, ()), u.name in board['units'], len(u.items) + 1 + unmade <= 3, len(u.items),
+                COST[u.name], u.stars)
 
     for idx, t in cands:
         holders = [(c, u) for c, u in on if _open(u) and lacks(u, t) and ok(spatula, c)]
         if holders:
-            return f'6_{max(holders, key=rank)[0]}_{spatula}'
+            return f'6_{max(holders, key=lambda cu: rank(cu, t))[0]}_{spatula}'
     return None
 
 
