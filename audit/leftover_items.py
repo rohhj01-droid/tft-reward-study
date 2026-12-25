@@ -3,7 +3,8 @@
   python -m audit.leftover_items <끝 보드 기록> [<견줄 끝 보드 기록>]     audit/fidelity_process.py가 --final로 적은 파일. 뒤엣것이 켠 쪽이다
   python -m audit.leftover_items --pick <끝 보드 기록>...     남는 아이템을 올리는 때 고르기(48절 「3번의 때 고르기」)
 재는 것(끝 보드마다): 도적의 장갑이 있나, 낱개 조각을 든 유닛이 있나, 유닛에 붙은 조각 수(완성 아이템은 2, 도적의 장갑도 2), 특성 아이템이 있나
-(마지막 것은 참고만). 등수(1~2등, 3~8등)와 끝난 단계(4, 5, 6, 7)가 같은 실제 보드의 평균을 빼서 「실제와의 차」를 낸다. 표준오차는 판 단위다."""
+(마지막 것은 참고만). 등수(1~2등, 3~8등)와 끝난 단계(4, 5, 6, 7)가 같은 실제 보드의 평균을 빼서 「실제와의 차」를 낸다. 표준오차는 판 단위다.
+두 기록을 견줄 때의 거리는 때 고르기와 같은 세 묶음(GROUPS) 거리의 평균이다. 한데 모으면 묶음끼리 모자람과 넘침이 지워진다."""
 import csv
 import json
 import re
@@ -115,22 +116,23 @@ def kayn(rows):
 
 
 def main(paths, picking=False):
-    names, rows = [p.replace('\\', '/').split('/')[-1] for p in paths], [json.load(open(p, encoding='utf-8'))['rows'] for p in paths]
-    games = [seats(r) for r in rows]
+    files = [json.load(open(p, encoding='utf-8')) for p in paths]
+    games = [seats(f['rows']) for f in files]
+    assert not any(f['errors'] for f in files), '오류 난 판이 있다'
+    names = [f"{f['arm']} {f.get('net') or ''}" for f in files]
+    assert all(set(g) == set(games[0]) for g in games) and len(set(names)) == len(files), '시드가 다르거나 팔이 같다'
+    runs = {name: [[gap(g, group)[1][k] for group in range(3)] for k in range(4)] for name, g in zip(names, games)}
+    for name, f, g in zip(names, files, games):
+        n, cells = gap(g)
+        print(name, '\n  한데 모으면 자리', n, '|', ' | '.join(f'{what} {d:+.3f} ± {se:.3f}' for what, (d, se, _) in zip(NAMES, cells)),
+              '| 케인 있는 보드 {}개 가운데 형태 아이템이 남은 것 {}개'.format(*kayn(f['rows'])))
+        for what, c in zip(NAMES, runs[name]):
+            print(f'  {what}: 거리 {distance(c):.3f} (' + ', '.join(f'{group} {d:+.3f} ± {se:.3f}' for group, (d, se, _) in zip(GROUPS, c)) + ')')
     if picking:
-        runs = {name: [[gap(g, group)[1][k] for group in range(3)] for k in (1, 2)] for name, g in zip(names, games)}
-        for name, cells in runs.items():
-            print(name, ' | '.join(f'{NAMES[k]} 거리 {distance(c):.3f} (' + ', '.join(f'{g} {d:+.3f} ± {se:.3f}' for g, (d, se, _) in zip(GROUPS, c)) + ')'
-                                   for k, c in zip((1, 2), cells)))
-        return print('고른 것:', pick(runs))
-    runs = [gap(g) for g in games]
-    for name, r, (n, cells) in zip(names, rows, runs):
-        print(name, '자리', n, '|', ' | '.join(f'{what} {d:+.3f} ± {se:.3f}' for what, (d, se, _) in zip(NAMES, cells)),
-              '| 케인 있는 보드 {}개 가운데 형태 아이템이 남은 것 {}개'.format(*kayn(r)))
-    if len(runs) == 2:
-        for what, a, b in zip(NAMES, runs[0][1], runs[1][1]):
-            far, se = farther([a], [b])
-            print(f'  {what}: 실제와의 차 {a[0]:+.3f} -> {b[0]:+.3f}, 거리 {far:+.3f} ± {se:.3f} {word(far, se)}')
+        print('고른 것:', pick({name: cells[1:3] for name, cells in runs.items()}))
+    elif len(files) == 2:
+        for what, a, b in zip(NAMES, *runs.values()):
+            print(f'{what}: 거리 {distance(a):.3f} -> {distance(b):.3f},', '{:+.3f} ± {:.3f}'.format(*farther(a, b)), word(*farther(a, b)))
 
 
 if __name__ == '__main__':

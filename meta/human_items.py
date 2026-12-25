@@ -25,7 +25,7 @@ gloves나 spare를 켜면 0에서 먼저 치는 덱의 아이템은 캐리에게
 from collections import Counter
 
 from Simulator.default_agent_stats import FRONT_LINE_UNITS
-from Simulator.item_stats import basic_items, item_builds, trait_items
+from Simulator.item_stats import basic_items, item_builds, trait_items, unique_items
 from Simulator.stats import BASE_CHAMPION_LIST, COST, round_stage
 from Simulator.utils import x_y_to_1d_coord
 from meta.human_deck import copies, own_items, units_of
@@ -94,12 +94,14 @@ def _recipient(player, board, item, starting, leftover=False):
 def transfer_action(player, board, keep_chosen=False):
     """캐리 아이템 옮기기(유저 결정 2026-10-09): 캐리가 보드에 있고 자리가 있는데, 덱 밖 유닛(보드나 벤치)이 그 캐리의
     추천 아이템(완성)을 들고 있으면 그 유닛을 판다("4_칸"). 팔면 아이템이 아이템 칸으로 돌아오고 1번 규칙이 캐리에게
-    준다. 시뮬레이터는 아이템 칸에 자리가 모자라면 팔지 못해서, 자리가 있을 때만 판다. keep_chosen이면 선택받은 자는 건너뛴다
-    (hra/chosen_trade_ai.py: 선택받은 자를 파는 것은 AI가 고른다)."""
+    준다. 캐리가 이미 든 고유 아이템은 팔아도 못 받으니 세지 않는다(audit/fidelity.md 48절). 시뮬레이터는 아이템 칸에 자리가
+    모자라면 팔지 못해서, 자리가 있을 때만 판다. keep_chosen이면 선택받은 자는 건너뛴다(hra/chosen_trade_ai.py: 선택받은
+    자를 파는 것은 AI가 고른다)."""
     if not board:
         return None
     names = carriers(board)
-    wanted = {it for _, u in _board(player) if u.name in names and _room(u) for it in board['items'][u.name]}
+    wanted = {it for _, u in _board(player) if u.name in names and _room(u)
+              for it in board['items'][u.name] if not (it in unique_items and it in u.items)}
     if not wanted:
         return None
     free = sum(it is None for it in player.item_bench)
@@ -146,8 +148,6 @@ def item_action(player, board, mode, game_round, mask, knobs={}):
     wanted = [it for n in carriers(board) for it in board['items'][n] if it not in SKIP] if board else []
     have, need = _held_completed(player), Counter(wanted)
     lacking = {it for it in wanted if have[it] < need[it]}  # 캐리에게 아직 모자란 추천 아이템
-    in_vain = {it for _, u in _board(player) if board and u.name in carriers(board) and _room(u)
-               for it in board['items'][u.name] if it in own_items(u)} - lacking  # 자리 남은 캐리가 이미 든 추천 아이템
 
     dup = next((i for i, it in enumerate(player.item_bench) if it == 'champion_duplicator'), None)
     if dup is not None and board and any(slot is None for slot in player.bench):  # 복제기: 1성 덱 유닛의 사본 만들기
@@ -174,8 +174,7 @@ def item_action(player, board, mode, game_round, mask, knobs={}):
         return lacking & set(board['items'].get(u.name, ())) if u.name in board['units'] else lacking
 
     def finish(only=None):
-        """만들다 만 아이템 마저 만들기. only(유닛)를 주면 그 안의 아이템이 될 때만. spare를 켜면 in_vain을 덱 밖 유닛에 만들지 않는다
-        (transfer_action이 그 유닛을 헛되이 판다)."""
+        """만들다 만 아이템 마저 만들기. only(유닛)를 주면 그 안의 아이템이 될 때만."""
         for coord, u in _board(player):
             if u.items and u.items[-1] in basic_items and len(u.items) <= 3:
                 pairs = {**PAIR, (GLOVE, GLOVE): GLOVES} if knobs.get('gloves') and not (board and u.name in carriers(board)) else PAIR
@@ -183,8 +182,7 @@ def item_action(player, board, mode, game_round, mask, knobs={}):
                             if (key := tuple(sorted((u.items[-1], c)))) in pairs]
                 partners.sort(key=lambda p: (p[1] not in first(u), p[1] not in DEFENSIVE, p[1] != GLOVES))
                 for idx, made in partners:
-                    spoils = knobs.get('spare') and made in in_vain and u.name not in board['units']
-                    if ok(idx, coord) and (only is None or made in only(u)) and not spoils:
+                    if ok(idx, coord) and (only is None or made in only(u)):
                         return f'6_{coord}_{idx}'
         return None
 
@@ -238,7 +236,9 @@ def item_action(player, board, mode, game_round, mask, knobs={}):
 
     if knobs.get('spare'):  # 남는 아이템 올리기
         late = LATE[knobs['spare']](player, game_round)
-        loose = late and len(comps) == 1  # 짝이 있는 조각은 남는 것이 아니다: 3단계까지는 아끼는 것(4번), 그 뒤는 캐리를 기다리는 것(2번)이다
+        # 짝이 있는 조각은 남는 것이 아니다: 3단계까지는 아끼는 것(4번), 그 뒤는 대개 캐리를 기다리는 것(2번)이다. gloves를 끄면 장갑끼리는
+        # 짝이 아니다
+        loose = late and (len(comps) == 1 or not knobs.get('gloves') and {c for _, c in comps} == {GLOVE})
         for idx, it in enumerate(player.item_bench):
             if it in trait_items.values() or late and it in item_builds and it != GLOVES or loose and it in basic_items and it != 'spatula':
                 coord = _spare_holder(player, board, it, lambda c: ok(idx, c))

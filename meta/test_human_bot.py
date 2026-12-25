@@ -295,7 +295,8 @@ def curve_table_splits_by_deck_style_test():
 def transfer_sells_holder_of_carry_item_test():
     """캐리가 보드에 있고 자리가 있는데 덱 밖 유닛(보드나 벤치)이 그 캐리의 추천 아이템을 들고 있으면 그 유닛을 판다(유저
     결정 2026-10-09). 팔면 아이템이 아이템 칸으로 돌아오고 1번 규칙이 캐리에게 준다. 캐리 아이템이 아니거나 아이템 칸에
-    자리가 모자라면 팔지 않는다(시뮬레이터는 자리가 모자라면 팔지 못한다)."""
+    자리가 모자라면 팔지 않는다(시뮬레이터는 자리가 모자라면 팔지 못한다). 캐리가 이미 든 고유 아이템이면 팔아도 못 받으니
+    팔지 않는다(audit/fidelity.md 48절)."""
     from meta.human_items import transfer_action
     holder = Unit(name='garen', stars=2, items=['guardian_angel'])
     p = item_player([Unit(name='jhin', stars=2, items=[]), holder], [])
@@ -308,6 +309,10 @@ def transfer_sells_holder_of_carry_item_test():
     bench = item_player([Unit(name='jhin', stars=2, items=[])], [],
                         bench_units=[Unit(name='garen', stars=1, items=['infinity_edge'])])
     assert transfer_action(bench, SHARPSHOOTERS) == '4_28'
+    bench.board[0][0].items = ['infinity_edge', 'guardian_angel']
+    assert transfer_action(bench, SHARPSHOOTERS) is None  # 무한의 대검은 한 유닛에 하나다
+    bench.bench[0].items = ['guardian_angel']
+    assert transfer_action(bench, SHARPSHOOTERS) == '4_28'  # 수호 천사는 둘도 들 수 있어 지금처럼 옮긴다
 
 
 def human_policy_moves_carry_item_to_arrived_carrier_test():
@@ -1755,6 +1760,9 @@ def puts_leftover_items_on_the_board_test():
     pair = item_player([Unit(name='jhin', stars=2, items=['infinity_edge'])], ['negatron_cloak', 'negatron_cloak'])
     pair.health = 30
     assert item_action(pair, SHARPSHOOTERS, 'lose', 12, FULL, {'spare': 'hp40'}) is None  # 3단계까지는 짝이 있는 조각을 아낀다(4번 규칙)
+    pair.item_bench[:2] = ['sparring_gloves'] * 2
+    assert item_action(pair, SHARPSHOOTERS, 'lose', 21, FULL, {'spare': 'stage4'}) == '6_0_0'  # gloves를 끄면 장갑 둘은 짝이 아니다
+    assert item_action(pair, SHARPSHOOTERS, 'lose', 21, FULL, {'spare': 'stage4', 'gloves': True}) is None  # 켜면 도적의 장갑이 될 짝이다
     assert act('mages_cap', slot=5) == '6_12_1'  # 특성 아이템은 때와 상관없다
     assert act('mages_cap', slot=5, closed=[12]) == '6_4_1'  # 받을 수 없는 유닛(이미 그 특성)은 건너뛴다
     assert act('sunfire_cape', closed=[12]) == '6_4_1'  # 고유 아이템이라 리븐은 하나 더 못 받는다
@@ -1787,9 +1795,13 @@ def leftover_items_do_not_get_in_the_way_of_the_deck_test():
     assert act([garen, ('jhin', [])], [glove, 'bf_sword']) == '6_4_1'  # 칸의 두 조각으로 진의 무한의 대검을 만든다
     assert act([garen, ('jhin', [])], [glove, 'bf_sword'], spare=None) == '6_0_0'
     assert act([garen, full], [glove]) == '6_0_0'  # 덱에 쓸 데가 없으면 가렌이 마저 만든다
-    # 덱 밖 가렌이 진이 이미 가진 무한의 대검을 완성하면 옮기기 규칙이 가렌을 판다. 만들지 않고, 장갑은 최후의 속삭임이 없는 진에게 올린다
-    assert act([('garen', ['zephyr', 'bf_sword']), full], [glove]) == '6_4_0'
-    assert act([('garen', ['bf_sword']), ('jhin', ['infinity_edge', 'zephyr', 'redemption'])], [glove]) == '6_0_0'  # 진이 꽉 차면 팔리지 않으니 만든다
+    # 진이 이미 가진 무한의 대검(고유)도 덱 밖 가렌이 완성한다. 옮기기 규칙이 그 때문에 가렌을 팔지 않는다
+    assert act([('garen', ['zephyr', 'bf_sword']), full], [glove]) == '6_0_0'
+    assert act([('garen', ['infinity_edge']), full], []) is None
+    # 방어 아이템도 같다: 덱 밖 앞줄에 시작한 태양불꽃 망토를, 리븐이 이미 들었어도 마저 만든다(조각이 갈라지지 않는다)
+    riven = ('riven', ['sunfire_cape'])
+    assert act([('garen', []), riven, ('jhin', ['infinity_edge', 'last_whisper'])], ['chain_vest', 'giants_belt']) == '6_0_0'
+    assert act([('garen', ['chain_vest']), riven, ('jhin', ['infinity_edge', 'last_whisper'])], ['giants_belt']) == '6_0_0'
     # 진이 아직 없으면 무한의 대검이 될 두 조각은 남는 것이 아니다. 덱 유닛에게 올리면 거기서 완성되어 진이 못 받는다
     assert act([('teemo', ['zephyr'])], ['bf_sword', glove]) is None
 
