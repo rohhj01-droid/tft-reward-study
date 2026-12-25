@@ -69,7 +69,7 @@ def _held_completed(player):
 
 
 def _recipient(player, board, item, starting, leftover=False):
-    """아이템을 줄 유닛 칸. 캐리 아이템이면 캐리 → 맡아 둘 유닛, 방어 아이템이면 앞줄, 그 밖은 별이 높은 유닛.
+    """아이템을 줄 유닛 칸. 캐리 아이템이면 캐리(고유 아이템은 아직 없는 쪽 먼저) → 맡아 둘 유닛, 방어 아이템이면 앞줄, 그 밖은 별이 높은 유닛.
     leftover(남는 조각으로 만든 아이템, 설계 5절 3번)면 그 밖의 아이템도 캐리 → 맡아 둘 유닛 → 별이 높은 유닛 순서다."""
     fits = _open if starting else _room
     units = [(c, u) for c, u in _board(player) if fits(u)]
@@ -77,7 +77,7 @@ def _recipient(player, board, item, starting, leftover=False):
     if any(item in board['items'][n] for n in names):
         carrier = [(c, u) for c, u in units if u.name in names and item in board['items'][u.name]]
         if carrier:
-            return _best(carrier)
+            return _best([(c, u) for c, u in carrier if not (item in unique_items and item in u.items)] or carrier)
         return _best([(c, u) for c, u in units if u.name not in board['units']])
     if item in DEFENSIVE:
         front = [(c, u) for c, u in units if u.name in FRONT_LINE_UNITS]
@@ -94,21 +94,20 @@ def _recipient(player, board, item, starting, leftover=False):
 def transfer_action(player, board, keep_chosen=False):
     """캐리 아이템 옮기기(유저 결정 2026-10-09): 캐리가 보드에 있고 자리가 있는데, 덱 밖 유닛(보드나 벤치)이 그 캐리의
     추천 아이템(완성)을 들고 있으면 그 유닛을 판다("4_칸"). 팔면 아이템이 아이템 칸으로 돌아오고 1번 규칙이 캐리에게
-    준다. 캐리가 이미 든 고유 아이템은 팔아도 못 받으니 세지 않는다(audit/fidelity.md 48절). 시뮬레이터는 아이템 칸에 자리가
-    모자라면 팔지 못해서, 자리가 있을 때만 판다. keep_chosen이면 선택받은 자는 건너뛴다(hra/chosen_trade_ai.py: 선택받은
-    자를 파는 것은 AI가 고른다)."""
+    준다. 캐리가 이미 든 고유 아이템은 못 받으니 그 때문에 보드 유닛을 팔지는 않는다. 벤치 유닛은 판다(보드가 약해지지 않고
+    아이템이 돌아온다, audit/fidelity.md 48절). 시뮬레이터는 아이템 칸에 자리가 모자라면 팔지 못해서, 자리가 있을 때만 판다.
+    keep_chosen이면 선택받은 자는 건너뛴다(hra/chosen_trade_ai.py: 선택받은 자를 파는 것은 AI가 고른다)."""
     if not board:
         return None
     names = carriers(board)
-    wanted = {it for _, u in _board(player) if u.name in names and _room(u)
-              for it in board['items'][u.name] if not (it in unique_items and it in u.items)}
-    if not wanted:
-        return None
+    carries = [u for _, u in _board(player) if u.name in names and _room(u)]
     free = sum(it is None for it in player.item_bench)
     holders = [(c, u) for c, u in _board(player) if u.name not in board['units']]
     holders += [(28 + i, u) for i, u in enumerate(player.bench) if u and u.name not in board['units']]
     for coord, u in holders:
-        if any(it in wanted for it in own_items(u)) and len(u.items) <= free and not (keep_chosen and u.chosen):
+        moves = any(it in board['items'][c.name] and (coord >= 28 or not (it in unique_items and it in c.items))
+                    for it in own_items(u) for c in carries)
+        if moves and len(u.items) <= free and not (keep_chosen and u.chosen):
             return f'4_{coord}'
     return None
 
@@ -130,7 +129,7 @@ def _gloves_holder(player, board):
 
 def _spare_holder(player, board, item, allowed):
     """남는 아이템을 받을 칸: 아직 못 만든 추천 아이템에 그 조각이 드는 유닛, 없으면 아이템이 가장 많은 유닛, 같으면 비싼 것. 자연의 힘은
-    아이템이 가장 적은 유닛이다. 캐리의 추천 아이템은 덱 유닛에게만 준다(덱 밖 유닛이 들면 transfer_action이 그 유닛을 판다)."""
+    아이템이 가장 적은 유닛이다. 캐리의 추천 아이템은 덱 유닛에게만 준다(덱 밖 유닛이 들면 transfer_action이 그 유닛을 팔 수 있다)."""
     fits = _open if item in basic_items else _room
     carried = bool(board) and any(item in board['items'][n] for n in carriers(board))
     cands = [(c, u) for c, u in _board(player) if fits(u) and allowed(c) and not (carried and u.name not in board['units'])]

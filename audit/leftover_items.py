@@ -121,6 +121,7 @@ def main(paths, picking=False):
     assert not any(f['errors'] for f in files), '오류 난 판이 있다'
     names = [f"{f['arm']} {f.get('net') or ''}" for f in files]
     assert all(set(g) == set(games[0]) for g in games) and len(set(names)) == len(files), '시드가 다르거나 팔이 같다'
+    assert all(f[k] == files[0][k] for f in files for k in ('actions_per_turn', 'textbook', 'chosen_shop_chance')), '판의 설정이 다르다'
     runs = {name: [[gap(g, group)[1][k] for group in range(3)] for k in range(4)] for name, g in zip(names, games)}
     for name, f, g in zip(names, files, games):
         n, cells = gap(g)

@@ -295,8 +295,8 @@ def curve_table_splits_by_deck_style_test():
 def transfer_sells_holder_of_carry_item_test():
     """캐리가 보드에 있고 자리가 있는데 덱 밖 유닛(보드나 벤치)이 그 캐리의 추천 아이템을 들고 있으면 그 유닛을 판다(유저
     결정 2026-10-09). 팔면 아이템이 아이템 칸으로 돌아오고 1번 규칙이 캐리에게 준다. 캐리 아이템이 아니거나 아이템 칸에
-    자리가 모자라면 팔지 않는다(시뮬레이터는 자리가 모자라면 팔지 못한다). 캐리가 이미 든 고유 아이템이면 팔아도 못 받으니
-    팔지 않는다(audit/fidelity.md 48절)."""
+    자리가 모자라면 팔지 않는다(시뮬레이터는 자리가 모자라면 팔지 못한다). 캐리가 이미 든 고유 아이템은 못 받으니 그 때문에
+    보드 유닛을 팔지는 않는다. 벤치 유닛은 판다(보드가 약해지지 않고 아이템이 돌아온다, audit/fidelity.md 48절)."""
     from meta.human_items import transfer_action
     holder = Unit(name='garen', stars=2, items=['guardian_angel'])
     p = item_player([Unit(name='jhin', stars=2, items=[]), holder], [])
@@ -309,10 +309,28 @@ def transfer_sells_holder_of_carry_item_test():
     bench = item_player([Unit(name='jhin', stars=2, items=[])], [],
                         bench_units=[Unit(name='garen', stars=1, items=['infinity_edge'])])
     assert transfer_action(bench, SHARPSHOOTERS) == '4_28'
-    bench.board[0][0].items = ['infinity_edge', 'guardian_angel']
-    assert transfer_action(bench, SHARPSHOOTERS) is None  # 무한의 대검은 한 유닛에 하나다
-    bench.bench[0].items = ['guardian_angel']
-    assert transfer_action(bench, SHARPSHOOTERS) == '4_28'  # 수호 천사는 둘도 들 수 있어 지금처럼 옮긴다
+    holder.items, p.board[0][0].items, p.item_bench = ['infinity_edge'], ['infinity_edge', 'guardian_angel'], [None] * 10
+    assert transfer_action(p, SHARPSHOOTERS) is None  # 무한의 대검은 한 유닛에 하나다
+    bench.board[0][0].items = ['infinity_edge']
+    assert transfer_action(bench, SHARPSHOOTERS) == '4_28'  # 벤치 유닛이면 판다
+    holder.items = ['guardian_angel']
+    assert transfer_action(p, SHARPSHOOTERS) == '4_4'  # 수호 천사는 둘도 들 수 있어 지금처럼 옮긴다
+
+
+def unique_item_goes_to_the_carry_without_it_test():
+    """캐리 둘이 같은 고유 아이템을 추천받으면(사냥꾼 덱의 킨드레드와 애쉬는 둘 다 무한의 대검) 별이 낮아도 아직 없는 캐리에게 준다.
+    이미 든 캐리는 시뮬레이터가 거절한다(audit/fidelity.md 48절). 둘 다 들었으면 예전처럼 별이 높은 쪽이다."""
+    from meta.human_items import item_action
+    from meta.lobby import BOARDS
+    hunters = next(b for b in BOARDS if b['name'] == 'Chosen Hunters')
+    kindred, ashe = Unit(name='kindred', stars=2, items=['infinity_edge']), Unit(name='ashe', stars=1, items=[])
+    act = lambda items: item_action(item_player([kindred, ashe], items), hunters, 'win', 12, FULL)
+    assert act(['infinity_edge']) == '6_4_0'
+    assert act(['bf_sword', 'sparring_gloves']) == '6_4_0'  # 만들 때도 같다
+    ashe.items = ['infinity_edge']
+    assert act(['infinity_edge']) == '6_0_0'
+    kindred.items, ashe.items = [], []
+    assert act(['infinity_edge']) == '6_0_0'
 
 
 def human_policy_moves_carry_item_to_arrived_carrier_test():
