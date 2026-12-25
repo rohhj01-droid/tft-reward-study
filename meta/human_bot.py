@@ -93,6 +93,9 @@ KNOBS = {'win_threshold': 2, 'lose_hp': 50, 'keep': 50, 'floor_41': 20, 'floor_4
          # 아이템 쓰는 법 후보 셋(meta/human_items.item_action, audit/fidelity.md 48절): 케인의 형태를 고르기, 남는 장갑 조각 둘로 도적의 장갑
          # 만들기, 남는 아이템을 보드에 올리기(값은 짝 없는 조각을 올리기 시작하는 때: stage4, stage5, hp40)
          'kayn_form': False, 'gloves': False, 'spare': None,
+         # 아이템 쓰는 법 후보 둘 더(audit/fidelity.md 49절): 주걱으로 특성 아이템 만들기(meta/human_items._emblem), 벤치에 남은 장의 아이템을
+         # 보드로(copy_items)
+         'emblem': False, 'copy_items': False,
          **textbook_knobs(os.environ.get('TEXTBOOK', ''))}
 
 
@@ -206,7 +209,7 @@ class HumanPolicy(DeckPolicy):
         return ((self.knobs['early_chosen'] and self.host(player)) or (self.knobs['no_dup'] and self.undup(player))
                 or self.fill(player, shop, mask) or (self.flex() and self.strongest(player))  # 후반 덱은 팔기 전에 올린다
                 or self.sell(player) or self.sell_chosen(player) or (self.knobs['free_items'] and self.free_holder(player))
-                or self.buy(player, shop, mask) or self.swap(player)
+                or self.buy(player, shop, mask) or self.swap(player) or (self.knobs['copy_items'] and self.copy_items(player))
                 or (None if self.flex() else transfer_action(player, self.board, self.keep_chosen))  # 후반 덱은 4-1 전에 옮기기를 미룬다
                 or item_action(player, self.board, self.mode or 'win', game_round, mask, self.knobs)
                 or self.reposition(player, game_round) or (self.knobs['trade_chosen'] and self.trade(player, game_round))
@@ -543,6 +546,24 @@ class HumanPolicy(DeckPolicy):
         for i, u in enumerate(player.bench):
             if u and u.items and not u.chosen and u.name not in wanted and len(own_items(u)) <= free:
                 return f'4_{28 + i}'
+        return None
+
+    def copy_items(self, player):
+        """손잡이 copy_items(audit/fidelity.md 49절): 벤치 유닛이 아이템을 들었고 보드에 같은 이름 유닛이 서 있으면, 보드 장이 선택받은 자가 아니고
+        별이 벤치 장보다 높지 않고 아이템이 더 적을 때는 둘의 자리를 바꾼다. 그 밖이면 벤치 장을 판다. 팔면 아이템이 아이템 칸으로 돌아오고
+        아이템 규칙이 보드 유닛에게 준다(10.24에는 아이템을 옮기는 수단이 파는 것뿐이다). 아이템 칸에 자리가 있을 때만 팔고, 선택받은 자는
+        팔지 않는다."""
+        free = sum(it is None for it in player.item_bench)
+        for i, b in enumerate(player.bench):
+            if not (b and own_items(b)):
+                continue
+            for x, y, u in board_units(player):
+                if u.name != b.name:
+                    continue
+                if not u.chosen and u.stars <= b.stars and len(own_items(u)) < len(own_items(b)):
+                    return f'5_{x_y_to_1d_coord(x, y)}_{28 + i}'
+                if not b.chosen and len(own_items(b)) <= free:
+                    return f'4_{28 + i}'
         return None
 
     def undup(self, player):

@@ -333,6 +333,58 @@ def unique_item_goes_to_the_carry_without_it_test():
     assert act(['infinity_edge']) == '6_0_0'
 
 
+def emblem_is_made_when_it_raises_a_trait_level_test():
+    """주걱으로 특성 아이템 만들기(손잡이 emblem, audit/fidelity.md 49절). 지금 보드에서 그 하나로 특성 단계가 오르고 목표 덱에 그 특성 유닛이
+    (첫 기준 인원 - 1)명 이상이면 만든다. 주걱을 먼저 올리고 다음 행동에 조각을 올린다. 받는 유닛은 그 특성이 없는 보드 유닛 가운데 덱 유닛,
+    추천 아이템 자리를 막지 않는 유닛, 아이템이 많은 유닛 순서다. 황혼은 2, 4, 6명에서 오르고 황혼 덱의 캐리 진은 추천 아이템이 둘이다."""
+    from meta.human_items import item_action
+    from meta.lobby import BOARDS
+    dusks = next(b for b in BOARDS if b['name'] == 'Chosen Dusks')
+    rod = ['spatula', 'needlessly_large_rod']
+    act = lambda names, items, deck=dusks, knobs={'emblem': True}, held={}: item_action(
+        item_player([Unit(name=n, stars=1, items=list(held.get(n, [])), chosen=False) for n in names], items), deck, 'win', 12, FULL, knobs)
+    three = ['vayne', 'thresh', 'riven', 'aatrox', 'jhin']  # 황혼 셋 + 황혼이 아닌 덱 유닛 둘(칸 12, 16)
+    assert act(three, rod, held={'jhin': ['infinity_edge']}) == '6_16_0'  # 아이템이 많은 진에게 주걱부터
+    assert act(three, ['needlessly_large_rod'], held={'jhin': ['infinity_edge', 'spatula']}) == '6_16_0'  # 다음 행동에 조각
+    assert act(three, rod, held={'jhin': ['infinity_edge', 'giant_slayer']}) == '6_12_0'  # 진의 남은 자리는 최후의 속삭임 몫이다
+    assert act(three, rod, knobs={}) is None  # 끄면 만들지 않는다
+    assert act(['vayne', 'thresh', 'aatrox', 'jhin'], rod) is None  # 황혼 둘에 하나를 더해도 단계가 안 오른다
+    assert act(['garen', 'vi', 'aatrox', 'jhin'], ['spatula', 'giants_belt']) is None  # 총사령관 셋이 되지만 황혼 덱이 안 쓰는 특성이다
+    assert act(['garen', 'vi', 'aatrox', 'jhin'], ['spatula', 'giants_belt'], deck=None) == '6_8_0'  # 덱이 없으면 단계만 본다
+    assert act(['vayne', 'thresh', 'riven', 'garen'], rod) == '6_12_0'  # 황혼 유닛은 못 받는다. 덱 유닛이 없으면 덱 밖 유닛에게
+    assert act(three, ['needlessly_large_rod'], held={'aatrox': ['spatula']}) == '6_12_0'  # 주걱을 들고 온 유닛에 마저 만든다
+    assert act(three, ['needlessly_large_rod'], held={'thresh': ['spatula']}) is None  # 황혼 유닛이 든 주걱으로는 못 만든다
+
+
+def trait_table_counts_an_emblem_on_either_copy_test():
+    """같은 이름이 보드에 둘이면 특성은 한 번만 세지만 상징 아이템은 어느 장이 들었든 센다(시뮬레이터 team_origin_class와 같다). 예전에는
+    이름으로 묶어서 뒤 장의 아이템만 보았다(audit/fidelity.md 49절)."""
+    from Simulator.item_stats import trait_items
+    from meta.human_five import trait_table
+    twins = [Unit(name='garen', items=[trait_items['dusk']], chosen=False), Unit(name='garen', items=[], chosen=False)]
+    assert trait_table(twins) == {'warlord': 1, 'vanguard': 1, 'dusk': 1}
+    assert trait_table(twins[::-1]) == {'warlord': 1, 'vanguard': 1, 'dusk': 1}
+
+
+def bench_copy_with_items_is_swapped_in_or_sold_test():
+    """벤치에 남은 장의 아이템(손잡이 copy_items, audit/fidelity.md 49절). 벤치 유닛이 아이템을 들었고 보드에 같은 이름 유닛이 서 있으면: 보드 장이
+    선택받은 자가 아니고 별이 벤치 장보다 높지 않고 아이템이 더 적으면 자리를 바꾸고, 그 밖이면 벤치 장을 판다(아이템이 칸으로 돌아온다).
+    아이템 칸에 자리가 있을 때만 팔고 선택받은 자는 팔지 않는다."""
+    from meta.human_bot import HumanPolicy
+    policy = HumanPolicy(None, SHARPSHOOTERS, [], random.Random(0))
+    jhin = lambda stars, items, chosen=False: Unit(name='jhin', stars=stars, items=items, chosen=chosen)
+    act = lambda on, off, bench=(): policy.copy_items(item_player([on], list(bench), [off]))
+    assert act(jhin(2, [], 'sharpshooter'), jhin(2, ['infinity_edge'])) == '4_28'  # 보드 장이 선택받은 자면 벤치 장을 판다
+    assert act(jhin(1, []), jhin(1, ['infinity_edge'])) == '5_0_28'  # 별이 같은 여느 장이면 자리를 바꾼다
+    assert act(jhin(2, []), jhin(1, ['bf_sword'])) == '4_28'  # 보드 장의 별이 더 높으면 판다(조각 하나여도)
+    assert act(jhin(2, ['infinity_edge', 'last_whisper']), jhin(2, ['guardian_angel'])) == '4_28'  # 보드 장이 더 들었으면 판다
+    assert act(jhin(2, [], 'sharpshooter'), jhin(2, ['infinity_edge']), bench=['bf_sword'] * 10) is None  # 칸에 자리가 없다
+    assert act(jhin(3, []), jhin(2, ['infinity_edge'], 'sharpshooter')) is None  # 선택받은 자는 팔지 않는다
+    assert act(jhin(2, []), jhin(2, ['thieves_gloves', 'bf_sword', 'bf_sword'])) == '5_0_28'  # 도적의 장갑이 빌려준 둘은 안 센다
+    assert act(Unit(name='vayne', stars=1, items=[], chosen=False), jhin(1, ['infinity_edge'])) is None  # 보드에 같은 이름이 없다
+    assert act(jhin(1, []), jhin(1, [])) is None  # 아이템이 없다
+
+
 def human_policy_moves_carry_item_to_arrived_carrier_test():
     """사람 봇은 아이템 단계 전에 캐리 아이템을 맡은 덱 밖 유닛을 판다. 상점은 덱에도 보드에도 없는 유닛(바이)이라
     사기·짝 사기가 끼지 않는다."""

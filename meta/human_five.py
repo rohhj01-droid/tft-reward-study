@@ -27,7 +27,7 @@ def trait_table(units):
     """유닛 목록의 특성 수. 시뮬레이터와 같은 방식이다(같은 유닛은 한 번, 상징 아이템은 든 개수만큼, 목록에 든 선택받은 자의
     특성 +1. 벤치의 선택받은 자는 안 센다, june fe92c2b)."""
     chosen = next((u.chosen for u in units if u.chosen), None)
-    return trait_counts([u.name for u in units], {u.name: u.items for u in units}, chosen)
+    return trait_counts([u.name for u in units], dict(enumerate(u.items for u in units)), chosen)  # 같은 이름 두 장의 상징도 다 센다
 
 
 def deck_family(board):

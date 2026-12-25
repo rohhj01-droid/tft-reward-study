@@ -21,14 +21,18 @@ gloves: 4에서 방어 아이템 다음에, 장갑 조각이 둘이면 도적의
 spare: 맨 끝에, 칸에 남은 아이템(특성 아이템은 바로, 완성 아이템과 짝 없는 조각은 LATE의 때부터)을 보드 유닛에게 올린다. 0은 덱의 아이템이
    되는 것만 먼저 하고 나머지는 2 다음에 한다.
 gloves나 spare를 켜면 0에서 먼저 치는 덱의 아이템은 캐리에게 아직 모자란 것뿐이다(first).
+emblem(audit/fidelity.md 49절): 2 다음에, 주걱과 조각 하나로 지금 보드의 특성 단계를 올리는 특성 아이템을 만든다(_emblem). spare와 함께 쓴다.
 """
 from collections import Counter
 
 from Simulator.default_agent_stats import FRONT_LINE_UNITS
 from Simulator.item_stats import basic_items, item_builds, trait_items, unique_items
+from Simulator.origin_class_stats import tiers
 from Simulator.stats import BASE_CHAMPION_LIST, COST, round_stage
 from Simulator.utils import x_y_to_1d_coord
+from meta.decks_1024 import CHAMPION_TRAITS
 from meta.human_deck import copies, own_items, units_of
+from meta.human_five import trait_table
 from meta.lobby import carriers
 
 DEFENSIVE = ['sunfire_cape', 'gargoyle_stoneplate', 'bramble_vest', 'dragons_claw', 'warmogs_armor']
@@ -37,6 +41,7 @@ SKIP = {'spatula', 'thieves_gloves', 'force_of_nature'} | set(trait_items.values
 PAIR = {tuple(sorted(parts)): item for item, parts in item_builds.items()
         if item not in SKIP and not SKIP & set(parts)}
 GLOVE, GLOVES = 'sparring_gloves', 'thieves_gloves'
+EMBLEM = {next(p for p in item_builds[e] if p != 'spatula'): t for t, e in trait_items.items()}  # 조각 -> 주걱과 합치면 주는 특성
 LATE = {'stage4': lambda player, slot: round_stage(slot) >= 4, 'stage5': lambda player, slot: round_stage(slot) >= 5,
         'hp40': lambda player, slot: player.health < 40}  # 손잡이 spare의 값: 짝 없는 조각과 남는 완성 아이템을 올리기 시작하는 때
 
@@ -141,6 +146,40 @@ def _spare_holder(player, board, item, allowed):
     return max(cands, key=lambda cu: (needs(cu[1]), len(cu[1].items), COST[cu[1].name], cu[1].stars))[0]
 
 
+def _emblem(player, board, comps, ok):
+    """주걱으로 특성 아이템 만들기(손잡이 emblem, audit/fidelity.md 49절): 행동 하나 또는 None. 좋은 특성은 지금 보드에서 그 하나로 단계가 오르고
+    목표 덱에 그 특성 유닛이 (첫 기준 인원 - 1)명 이상인 것이다(덱이 없으면 앞의 것만). 덱에 그 특성 유닛이 많은 것이 먼저다. 주걱을 든 보드 유닛이
+    있으면 거기에 조각을 올려 마저 만든다. 없으면 칸의 주걱을 받을 유닛에게 올린다: 그 특성이 없고 새로 시작할 수 있는 보드 유닛 가운데 덱 유닛,
+    추천 아이템이 들어갈 자리를 막지 않는 유닛, 아이템이 많은 유닛, 비싼 유닛 순서다(실제 기록: 다른 완성 아이템이 가장 많은 유닛이 58%)."""
+    on = _board(player)
+    now = trait_table([u for _, u in on])
+    deck = Counter(t for n in set(board['units']) for t in CHAMPION_TRAITS[n]) if board else None
+    level = lambda t, n: sum(n >= s for s in tiers[t])
+    good = lambda t: level(t, now.get(t, 0) + 1) > level(t, now.get(t, 0)) and (deck is None or deck[t] + 1 >= tiers[t][0])
+    cands = sorted(((idx, t) for idx, c in comps if c in EMBLEM and good(t := EMBLEM[c])), key=lambda p: -(deck[p[1]] if deck else 0))
+    lacks = lambda u, t: t not in CHAMPION_TRAITS[u.name] and trait_items[t] not in u.items
+    for coord, u in on:
+        if u.items and u.items[-1] == 'spatula':
+            for idx, t in cands:
+                if lacks(u, t) and ok(idx, coord):
+                    return f'6_{coord}_{idx}'
+    spatula = next((i for i, it in enumerate(player.item_bench) if it == 'spatula'), None)
+    if spatula is None:
+        return None
+    names = carriers(board) if board else []
+
+    def rank(cu):
+        u = cu[1]
+        unmade = sum(it not in u.items for it in board['items'][u.name]) if u.name in names else 0
+        return bool(board) and u.name in board['units'], len(u.items) + 1 + unmade <= 3, len(u.items), COST[u.name], u.stars
+
+    for idx, t in cands:
+        holders = [(c, u) for c, u in on if _open(u) and lacks(u, t) and ok(spatula, c)]
+        if holders:
+            return f'6_{max(holders, key=rank)[0]}_{spatula}'
+    return None
+
+
 def item_action(player, board, mode, game_round, mask, knobs={}):
     ok = lambda idx, coord: coord is not None and bool(mask[37 + idx][coord])
     comps = [(i, it) for i, it in enumerate(player.item_bench) if it in basic_items and it not in SKIP]
@@ -217,6 +256,8 @@ def item_action(player, board, mode, game_round, mask, knobs={}):
     for item in wanted:  # 2. 목표 덱 캐리 아이템 만들기
         if item in lacking and (act := start(item, _recipient(player, board, item, starting=True))):
             return act
+    if knobs.get('emblem') and (act := _emblem(player, board, comps, ok)):
+        return act
     if knobs.get('spare') and (act := finish()):
         return act
 
