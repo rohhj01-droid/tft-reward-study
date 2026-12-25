@@ -392,6 +392,12 @@ def rule_candidate_arms_join_with_plus_test():
                 'nodup+free+low8+chosen+trade+reach9+five+keep4+fit+cheap', 'nodup+free+low8+chosen+trade+reach9+five+keep4+fit+cheap+trait',
                 'nodup+free+low8+chosen+trade+reach9+five+keep4+fit+cheap+lowgold'):
         assert parse(['--arm', arm, '--out', 'x.json']).arm == arm
+    for name, when in (('spare4', 'stage4'), ('spare5', 'stage5'), ('spare40', 'hp40')):   # 아이템 쓰는 법 셋(손잡이 kayn_form, gloves, spare, audit/fidelity.md 48절). spare 뒤의 수는 남는 조각을 올리기 시작하는 때다
+        arm = 'nodup+free+low8+chosen+trade+reach9+five+keep4+fit+cheap+lowgold+form+gloves+' + name
+        items = seat(arm)
+        assert items['kayn_form'] is True and items['gloves'] is True and items['spare'] == when and items['fit_low_gold'] is True
+        assert low['kayn_form'] is False and low['gloves'] is False and low['spare'] is None
+        assert parse(['--arm', arm, '--out', 'x.json']).arm == arm
 
 
 def everyone_run_seats_the_arm_in_all_eight_seats_test():

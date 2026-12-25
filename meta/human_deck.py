@@ -81,8 +81,13 @@ for _board in BOARDS:
         SPREAD[_unit] += TIER_POINTS[_board['tier']]
 
 
+def own_items(unit):
+    """유닛의 아이템. 도적의 장갑이 라운드마다 빌려주는 아이템 둘은 뺀다(팔면 장갑만 돌아온다)."""
+    return unit.items[:1] if unit.items[:1] == ['thieves_gloves'] else unit.items
+
+
 def held_items(player):
     """(완성 아이템 목록, 조각 목록). 보드·벤치 유닛과 아이템 칸 전부. 주걱은 뺀다."""
-    held = [it for u in units_of(player) for it in u.items] + [it for it in player.item_bench if it]
+    held = [it for u in units_of(player) for it in own_items(u)] + [it for it in player.item_bench if it]
     return ([it for it in held if it in item_builds],
             [it for it in held if it in basic_items and it != 'spatula'])

@@ -1666,6 +1666,121 @@ def chosen_fit_low_gold_sells_a_cheap_chosen_on_roll_turns_below_thirty_gold_tes
     assert sells(seat(SHOOTERS4, 'vayne', health=80), policy()) is None  # 굴리지 않는 턴
 
 
+def picks_kayns_form_test():
+    """손잡이 kayn_form(audit/fidelity.md 48절): 형태 아이템이 칸에 있으면 케인의 형태를 고른다. 보드에 딜러 캐리가 따로 있으면 그림자
+    암살자, 케인이 하나뿐인 딜러거나 방어 아이템을 들었으면 라아스트다."""
+    from meta.human_bot import KNOBS
+    from meta.human_items import item_action
+    assert KNOBS['kayn_form'] is False
+    unit = lambda name, *items: Unit(name=name, stars=2, items=list(items))
+
+    def act(units, bench=(), deck=SHARPSHOOTERS, on=True):
+        p = item_player(units, ['kayn_shadowassassin', 'kayn_rhast'], bench)
+        return item_action(p, deck, 'win', 26, FULL, {'kayn_form': on})
+    assert act([unit('kayn'), unit('jhin')]) == '6_0_0'  # 딜러 캐리(진)가 따로 있다
+    assert act([unit('riven'), unit('kayn')]) == '6_4_1'  # 리븐은 방어 아이템을 드는 캐리라, 케인이 하나뿐인 딜러다
+    assert act([unit('kayn', 'warmogs_armor'), unit('jhin')]) == '6_0_1'  # 케인이 방어 아이템을 들었다
+    assert act([unit('kayn', 'thieves_gloves', 'warmogs_armor', 'zephyr'), unit('jhin')]) == '6_0_0'  # 빌린 방어 아이템은 세지 않는다
+    assert act([unit('jhin')], [unit('garen'), unit('kayn')]) == '6_29_0'  # 벤치의 케인에게도 준다
+    assert act([unit('kayn')], deck=None) == '6_0_1'  # 목표 덱이 없다
+    assert act([unit('jhin')]) is None  # 케인이 없다
+    assert act([unit('kayn'), unit('jhin')], on=False) is None  # 끄면 고르지 않는다
+
+
+def makes_thieves_gloves_test():
+    """손잡이 gloves(audit/fidelity.md 48절): 남는 장갑 조각 둘로 도적의 장갑을 만들어, 캐리가 아니고 아이템이 없는 보드 유닛 가운데 별이
+    가장 높은 유닛(같으면 비싼 쪽)에게 준다. 완성된 도적의 장갑도 같다."""
+    from meta.human_bot import KNOBS
+    from meta.human_items import item_action
+    assert KNOBS['gloves'] is False
+    glove = 'sparring_gloves'
+
+    def act(items, slot=15, on=True, **held):
+        units = [Unit(name=n, stars=s, items=held.get(n, [])) for n, s in (('jhin', 3), ('garen', 2), ('teemo', 2), ('kennen', 2), ('sett', 1))]
+        units[3].items = ['warmogs_armor']
+        return item_action(item_player(units, items), SHARPSHOOTERS, 'lose', slot, FULL, {'gloves': on})
+    assert act([glove, glove]) == '6_8_0'  # 캐리(진 3성)와 아이템을 든 케넨은 빼고, 2성 가운데 비싼 티모
+    assert act([glove, glove], slot=14) is None  # 3단계에는 조각이 5개부터다
+    assert act([glove, glove], on=False) is None
+    assert act(['bf_sword', glove, glove]) == '6_0_0'  # 캐리의 무한의 대검이 먼저다
+    assert act([glove], teemo=[glove]) == '6_8_0'  # 첫 장갑을 올린 유닛에게 마저 올린다
+    assert act([glove], teemo=[glove], on=False) is None
+    assert act(['tear_of_the_goddess', glove], teemo=[glove]) == '6_8_1'  # 눈물로 정의의 손길을 만들지 않는다
+    assert act([glove], jhin=[glove]) is None  # 캐리가 든 장갑에는 붙이지 않는다(세 칸을 다 차지한다)
+    assert act(['thieves_gloves'], slot=5) == '6_8_0'
+    assert act(['thieves_gloves'], slot=5, on=False) is None
+
+
+def lent_items_of_thieves_gloves_are_not_the_units_own_test():
+    """도적의 장갑이 라운드마다 빌려주는 아이템 둘은 그 유닛의 것이 아니다(팔면 장갑만 돌아온다, audit/fidelity.md 48절). 빌린 무한의 대검을
+    옮기려고 유닛을 팔거나, 이미 있다고 보고 캐리의 것을 안 만들거나, 덱을 고를 때 세지 않는다."""
+    from meta.human_deck import held_items
+    from meta.human_items import item_action, transfer_action
+    thief = Unit(name='garen', stars=1, items=['thieves_gloves', 'infinity_edge', 'guardian_angel'], chosen=None)
+    p = item_player([Unit(name='jhin', stars=2, items=[]), thief], ['bf_sword', 'sparring_gloves'])
+    assert transfer_action(p, SHARPSHOOTERS) is None
+    assert item_action(p, SHARPSHOOTERS, 'lose', 12, FULL) == '6_0_0'
+    assert held_items(p) == (['thieves_gloves'], ['bf_sword', 'sparring_gloves'])
+
+
+def puts_leftover_items_on_the_board_test():
+    """손잡이 spare(audit/fidelity.md 48절): 칸에 남는 아이템을 보드 유닛에게 올린다. 특성 아이템은 바로, 그 밖의 완성 아이템과 짝이 없는 조각은
+    고른 때(stage4, stage5, hp40)부터다. 아직 못 만든 추천 아이템에 그 조각이 드는 유닛, 없으면 아이템이 가장 많은 유닛(같으면 비싼 쪽)이
+    받는다. 자연의 힘은 아이템이 가장 적은 유닛에게, 주걱은 그대로 둔다."""
+    from meta.human_bot import KNOBS
+    from meta.human_items import item_action
+    assert KNOBS['spare'] is None
+    tear = 'tear_of_the_goddess'
+
+    def act(item, spare='stage5', slot=21, health=100, closed=(), **held):
+        units = [Unit(name=n, stars=2, items=held.get(n, list(items))) for n, items in (
+            ('jhin', ['infinity_edge']), ('teemo', ['zephyr', 'frozen_heart']), ('garen', []), ('riven', ['sunfire_cape', 'ionic_spark']))]
+        p, mask = item_player(units, [None, item]), [list(row) for row in FULL]
+        p.health = health
+        for coord in closed:
+            mask[38][coord] = 0
+        return item_action(p, SHARPSHOOTERS, 'lose', slot, mask, {'spare': spare})
+    assert act('recurve_bow') == '6_0_1'  # 진의 최후의 속삭임(활 + 장갑)에 드는 조각이다
+    assert act('recurve_bow', jhin=['last_whisper']) == '6_12_1'  # 이미 만들었다: 아이템이 가장 많은 유닛 가운데 비싼 리븐
+    assert act(tear) == '6_12_1'
+    assert act(tear, riven=['sunfire_cape', 'spatula']) == '6_4_1'  # 조각(주걱)을 든 유닛에는 더 올리지 않는다
+    assert act(tear, riven=['sunfire_cape', 'chain_vest']) == '6_12_1'  # 짝이 맞으면 마저 만든다(지금 규칙)
+    assert [act(tear, *when) for when in (('stage5', 20), ('stage4', 14), ('hp40', 30, 40), (None, 30, 1))] == [None] * 4
+    assert [act(tear, *when) for when in (('stage4', 15), ('hp40', 12, 39))] == ['6_12_1'] * 2
+    assert act('mages_cap', slot=5) == '6_12_1'  # 특성 아이템은 때와 상관없다
+    assert act('mages_cap', slot=5, closed=[12]) == '6_4_1'  # 받을 수 없는 유닛(이미 그 특성)은 건너뛴다
+    assert act('sunfire_cape', closed=[12]) == '6_4_1'  # 고유 아이템이라 리븐은 하나 더 못 받는다
+    assert act('sunfire_cape', slot=20, closed=[12]) is None
+    assert act('force_of_nature') == '6_8_1'
+    assert act('spatula') is None
+
+
+def leftover_items_do_not_get_in_the_way_of_the_deck_test():
+    """spare(audit/fidelity.md 48절)로 올린 남는 아이템이 덱의 아이템을 방해하지 않는다. 캐리의 추천 아이템이 하나 더 남으면 덱 유닛에게만
+    준다(덱 밖 유닛에게 주면 transfer_action이 그 유닛을 판다). 올려 둔 조각이 새 조각을 먼저 가져가지 않는다: 제 추천 아이템이 되는 유닛,
+    덱의 아이템 만들기, 나머지 순서다. 끄면 예전처럼 보드 순서다."""
+    from meta.human_items import item_action, transfer_action
+    glove, tear = 'sparring_gloves', 'tear_of_the_goddess'
+
+    def act(units, items, spare='stage5', closed=()):
+        p = item_player([Unit(name=n, stars=2, items=list(held), chosen=None) for n, held in units], items)
+        mask = [list(row) for row in FULL]
+        for coord in closed:
+            mask[37][coord] = 0
+        p.health = 100
+        assert transfer_action(p, SHARPSHOOTERS) is None
+        return item_action(p, SHARPSHOOTERS, 'lose', 21, mask, {'spare': spare})
+    full = ('jhin', ['infinity_edge'])  # 고유 아이템이라 하나 더 못 받는다
+    assert act([('garen', ['zephyr']), full, ('teemo', [])], ['infinity_edge'], closed=[4]) == '6_8_0'  # 덱 유닛 티모
+    assert act([('garen', ['zephyr']), full], ['infinity_edge'], closed=[4]) is None  # 덱 밖 가렌뿐이면 칸에 둔다
+    garen = ('garen', [tear])  # 남는 눈물을 올려 두었다
+    assert act([garen, ('jhin', ['bf_sword'])], [glove]) == '6_4_0'  # 진의 무한의 대검이 먼저다
+    assert act([garen, ('jhin', ['bf_sword'])], [glove], spare=None) == '6_0_0'
+    assert act([garen, ('jhin', [])], [glove, 'bf_sword']) == '6_4_1'  # 칸의 두 조각으로 진의 무한의 대검을 만든다
+    assert act([garen, ('jhin', [])], [glove, 'bf_sword'], spare=None) == '6_0_0'
+    assert act([garen, full], [glove]) == '6_0_0'  # 덱에 쓸 데가 없으면 가렌이 마저 만든다
+
+
 if __name__ == '__main__':
     for name, test in list(globals().items()):
         if name.endswith('_test'):

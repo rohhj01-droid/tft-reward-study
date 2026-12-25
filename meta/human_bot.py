@@ -90,6 +90,9 @@ KNOBS = {'win_threshold': 2, 'lose_hp': 50, 'keep': 50, 'floor_41': 20, 'floor_4
          # 싼 선택받은 자는 골드가 모자라도 파는 규칙 후보(audit/fidelity.md 37절, chosen_fit·fit_cheap 위에서 쓴다): 레벨 8에서 굴리는 턴이면
          # 골드가 fit_gold 미만이어도 든 1~2코스트 선택받은 자(아이템 받는 유닛이 아닌 덱 유닛의 것, 덱 밖 것)를 판다. 3코스트 이상은 그대로다
          'fit_low_gold': False,
+         # 아이템 쓰는 법 후보 셋(meta/human_items.item_action, audit/fidelity.md 48절): 케인의 형태를 고르기, 남는 장갑 조각 둘로 도적의 장갑
+         # 만들기, 남는 아이템을 보드에 올리기(값은 짝 없는 조각을 올리기 시작하는 때: stage4, stage5, hp40)
+         'kayn_form': False, 'gloves': False, 'spare': None,
          **textbook_knobs(os.environ.get('TEXTBOOK', ''))}
 
 
@@ -205,7 +208,7 @@ class HumanPolicy(DeckPolicy):
                 or self.sell(player) or self.sell_chosen(player) or (self.knobs['free_items'] and self.free_holder(player))
                 or self.buy(player, shop, mask) or self.swap(player)
                 or (None if self.flex() else transfer_action(player, self.board, self.keep_chosen))  # 후반 덱은 4-1 전에 옮기기를 미룬다
-                or item_action(player, self.board, self.mode or 'win', game_round, mask)
+                or item_action(player, self.board, self.mode or 'win', game_round, mask, self.knobs)
                 or self.reposition(player, game_round) or (self.knobs['trade_chosen'] and self.trade(player, game_round))
                 or self.macro(player, game_round))
 

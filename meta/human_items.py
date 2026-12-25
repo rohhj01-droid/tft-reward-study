@@ -14,6 +14,12 @@
 4. 조각이 4개를 넘으면(4단계부터는 짝이 맞는 조각이 있으면): 방어 아이템(전략·단계와 상관없이), 그다음 아무 완성
    아이템 순서로 하나를 시작한다.
 시뮬레이터는 조각 둘을 같은 유닛에 연달아 올리면 합친다. 그래서 첫 조각을 올린 다음 행동에서 0이 마저 올린다.
+
+손잡이 셋(audit/fidelity.md 48절, 끄면 위 그대로다).
+kayn_form: 형태 아이템이 칸에 있으면 케인의 형태를 고른다(복제기 다음).
+gloves: 4에서 방어 아이템 다음에, 장갑 조각이 둘이면 도적의 장갑을 만든다. 칸에 있는 완성된 것도 준다.
+spare: 맨 끝에, 칸에 남은 아이템(특성 아이템은 바로, 그 밖은 LATE의 때부터)을 보드 유닛에게 올린다. 0은 덱의 아이템이 되는 것만 먼저 하고
+   나머지는 2 다음에 한다.
 """
 from collections import Counter
 
@@ -21,7 +27,7 @@ from Simulator.default_agent_stats import FRONT_LINE_UNITS
 from Simulator.item_stats import basic_items, item_builds, trait_items
 from Simulator.stats import BASE_CHAMPION_LIST, COST, round_stage
 from Simulator.utils import x_y_to_1d_coord
-from meta.human_deck import copies, units_of
+from meta.human_deck import copies, own_items, units_of
 from meta.lobby import carriers
 
 DEFENSIVE = ['sunfire_cape', 'gargoyle_stoneplate', 'bramble_vest', 'dragons_claw', 'warmogs_armor']
@@ -29,6 +35,9 @@ DEFENSIVE = ['sunfire_cape', 'gargoyle_stoneplate', 'bramble_vest', 'dragons_cla
 SKIP = {'spatula', 'thieves_gloves', 'force_of_nature'} | set(trait_items.values())
 PAIR = {tuple(sorted(parts)): item for item, parts in item_builds.items()
         if item not in SKIP and not SKIP & set(parts)}
+GLOVE, GLOVES = 'sparring_gloves', 'thieves_gloves'
+LATE = {'stage4': lambda player, slot: round_stage(slot) >= 4, 'stage5': lambda player, slot: round_stage(slot) >= 5,
+        'hp40': lambda player, slot: player.health < 40}  # 손잡이 spare의 값: 짝 없는 조각과 남는 완성 아이템을 올리기 시작하는 때
 
 
 def _board(player):
@@ -54,7 +63,7 @@ def _best(cands):
 
 def _held_completed(player):
     everyone = [u for row in player.board for u in row if u] + [u for u in player.bench if u]
-    held = [it for u in everyone for it in u.items] + [it for it in player.item_bench if it]
+    held = [it for u in everyone for it in own_items(u)] + [it for it in player.item_bench if it]
     return Counter(it for it in held if it in item_builds and it not in SKIP)
 
 
@@ -96,12 +105,41 @@ def transfer_action(player, board, keep_chosen=False):
     holders = [(c, u) for c, u in _board(player) if u.name not in board['units']]
     holders += [(28 + i, u) for i, u in enumerate(player.bench) if u and u.name not in board['units']]
     for coord, u in holders:
-        if any(it in wanted for it in u.items) and len(u.items) <= free and not (keep_chosen and u.chosen):
+        if any(it in wanted for it in own_items(u)) and len(u.items) <= free and not (keep_chosen and u.chosen):
             return f'4_{coord}'
     return None
 
 
-def item_action(player, board, mode, game_round, mask):
+def _kayn_form(player, board):
+    """보드에 딜러 캐리(추천 아이템에 방어 아이템이 없는 캐리)가 있으면 그림자 암살자, 케인이 하나뿐인 딜러거나 방어 아이템을 들었으면
+    라아스트(2020년 12월 글)."""
+    dealers = {n for n in carriers(board) if not set(board['items'][n]) & set(DEFENSIVE)} if board else set()
+    armored = any(it in DEFENSIVE for u in units_of(player) if u.name == 'kayn' for it in own_items(u))
+    return 'kayn_rhast' if armored or not any(u.name in dealers for _, u in _board(player)) else 'kayn_shadowassassin'
+
+
+def _gloves_holder(player, board):
+    """도적의 장갑을 받을 칸: 캐리가 아니고 아이템이 없는 보드 유닛 가운데 별이 가장 높은 것, 같으면 비싼 것."""
+    names = carriers(board) if board else []
+    bare = [(c, u) for c, u in _board(player) if not u.items and u.name not in names]
+    return max(bare, key=lambda cu: (cu[1].stars, COST[cu[1].name]))[0] if bare else None
+
+
+def _spare_holder(player, board, item, allowed):
+    """남는 아이템을 받을 칸: 아직 못 만든 추천 아이템에 그 조각이 드는 유닛, 없으면 아이템이 가장 많은 유닛, 같으면 비싼 것. 자연의 힘은
+    아이템이 가장 적은 유닛이다. 캐리의 추천 아이템은 덱 유닛에게만 준다(덱 밖 유닛이 들면 transfer_action이 그 유닛을 판다)."""
+    fits = _open if item in basic_items else _room
+    carried = bool(board) and any(item in board['items'][n] for n in carriers(board))
+    cands = [(c, u) for c, u in _board(player) if fits(u) and allowed(c) and not (carried and u.name not in board['units'])]
+    if not cands:
+        return None
+    if item == 'force_of_nature':
+        return min(cands, key=lambda cu: (len(cu[1].items), COST[cu[1].name]))[0]
+    needs = lambda u: any(item in item_builds[i] for i in (board['items'].get(u.name, ()) if board else ()) if i not in u.items)
+    return max(cands, key=lambda cu: (needs(cu[1]), len(cu[1].items), COST[cu[1].name], cu[1].stars))[0]
+
+
+def item_action(player, board, mode, game_round, mask, knobs={}):
     ok = lambda idx, coord: coord is not None and bool(mask[37 + idx][coord])
     comps = [(i, it) for i, it in enumerate(player.item_bench) if it in basic_items and it not in SKIP]
     deck_items = {it for held in board['items'].values() for it in held} if board else set()
@@ -117,20 +155,36 @@ def item_action(player, board, mode, game_round, mask):
             if ok(dup, coord):
                 return f'6_{coord}_{dup}'
 
-    for coord, u in _board(player):  # 0. 만들다 만 아이템 마저 만들기
-        if u.items and u.items[-1] in basic_items and len(u.items) <= 3:
-            partners = [(idx, PAIR[key]) for idx, c in comps
-                        if (key := tuple(sorted((u.items[-1], c)))) in PAIR]
-            partners.sort(key=lambda p: (p[1] not in deck_items, p[1] not in DEFENSIVE))
-            for idx, _ in partners:
-                if ok(idx, coord):
-                    return f'6_{coord}_{idx}'
+    if knobs.get('kayn_form') and 'kayn_rhast' in player.item_bench:
+        idx = player.item_bench.index(_kayn_form(player, board))
+        for coord, u in _board(player) + [(28 + i, u) for i, u in enumerate(player.bench) if u]:
+            if u.name == 'kayn' and ok(idx, coord):
+                return f'6_{coord}_{idx}'
+
+    def finish(only=None):
+        """만들다 만 아이템 마저 만들기. only(유닛)를 주면 그 안의 아이템이 될 때만."""
+        for coord, u in _board(player):
+            if u.items and u.items[-1] in basic_items and len(u.items) <= 3:
+                pairs = {**PAIR, (GLOVE, GLOVE): GLOVES} if knobs.get('gloves') and not (board and u.name in carriers(board)) else PAIR
+                partners = [(idx, pairs[key]) for idx, c in comps
+                            if (key := tuple(sorted((u.items[-1], c)))) in pairs]
+                partners.sort(key=lambda p: (p[1] not in deck_items, p[1] not in DEFENSIVE, p[1] != GLOVES))
+                for idx, made in partners:
+                    if ok(idx, coord) and (only is None or made in only(u)):
+                        return f'6_{coord}_{idx}'
+        return None
+
+    # 0. 만들다 만 아이템 마저 만들기. spare를 켜면 올려 둔 남는 조각이 덱에 쓸 새 조각을 먼저 가져가지 않게, 덱의 아이템이 되는 것만 먼저다
+    if act := (finish(lambda u: board['items'].get(u.name, ()) if board else ()) or finish(lambda u: deck_items)) if knobs.get('spare') else finish():
+        return act
 
     for idx, it in enumerate(player.item_bench):  # 1. 아이템 칸의 완성 아이템 주기
         if it in item_builds and it not in SKIP:
             coord = _recipient(player, board, it, starting=False)
             if ok(idx, coord):
                 return f'6_{coord}_{idx}'
+        elif it == GLOVES and knobs.get('gloves') and ok(idx, coord := _gloves_holder(player, board)):
+            return f'6_{coord}_{idx}'
 
     slots = {}
     for idx, c in comps:
@@ -156,6 +210,8 @@ def item_action(player, board, mode, game_round, mask):
         for item in wanted:
             if have[item] < need[item] and (act := start(item, _recipient(player, board, item, starting=True))):
                 return act
+    if knobs.get('spare') and (act := finish()):
+        return act
 
     if mode == 'win' and round_stage(game_round) in (2, 3) and (act := defensive()):  # 3. 방어 아이템
         return act
@@ -164,7 +220,17 @@ def item_action(player, board, mode, game_round, mask):
     if len(comps) > (4 if round_stage(game_round) <= 3 else 0):
         if act := defensive():
             return act
+        if knobs.get('gloves') and (act := start(GLOVES, _gloves_holder(player, board))):
+            return act
         for item in PAIR.values():
             if act := start(item, _recipient(player, board, item, starting=True, leftover=True)):
                 return act
+
+    if knobs.get('spare'):  # 남는 아이템 올리기
+        late = LATE[knobs['spare']](player, game_round)
+        for idx, it in enumerate(player.item_bench):
+            if it in trait_items.values() or late and (it in item_builds and it != GLOVES or it in basic_items and it != 'spatula'):
+                coord = _spare_holder(player, board, it, lambda c: ok(idx, c))
+                if coord is not None:
+                    return f'6_{coord}_{idx}'
     return None
