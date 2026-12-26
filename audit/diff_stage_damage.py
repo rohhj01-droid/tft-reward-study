@@ -51,6 +51,7 @@ class FakePlayer:
         self.combat = False
         self.start_time = 0
         self.creep_plan = None  # 크립 보상 계획: 첫 크립에서 minion_round가 만든다(loot_rng도)
+        self.team_composition = {}  # 늦은 크립의 특성 아이템 보상이 보드의 특성을 본다(loot_orb.pick_item)
 
     def loss_round(self, damage):
         pass
