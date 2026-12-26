@@ -28,9 +28,9 @@ from collections import Counter
 from Simulator.default_agent_stats import FRONT_LINE_UNITS
 from Simulator.item_stats import basic_items, item_builds, trait_items, unique_items
 from Simulator.origin_class_stats import tiers
-from Simulator.stats import BASE_CHAMPION_LIST, COST, round_stage
+from Simulator.stats import BASE_CHAMPION_LIST, COST, RANGE, round_stage
 from Simulator.utils import x_y_to_1d_coord
-from meta.decks_1024 import CHAMPION_TRAITS
+from meta.decks_1024 import CHAMPION_TRAITS, EMBLEM_TRAIT
 from meta.human_deck import copies, own_items, units_of
 from meta.human_five import trait_table
 from meta.lobby import carriers
@@ -60,6 +60,12 @@ def _room(u):
 def _open(u):
     """새로 만들기 시작할 수 있는지: 자리가 있고 조각 하나를 들고 있지 않다."""
     return _room(u) and not (u.items and u.items[-1] in basic_items)
+
+
+def _leap_ok(u, item):
+    """암살자 상징을 받아도 되는 유닛인가: 사거리 4 유닛(원거리 딜러)은 맨 나중이다. 암살자는 싸움이 시작되면 적 뒷줄로 뛰어든다. 실제 끝 보드의
+    암살자 상징 5,204개 가운데 사거리 4 유닛이 든 것은 6.0%였다(audit/fidelity.md 49절). 다른 아이템은 누구나 된다."""
+    return item != trait_items['assassin'] or RANGE[u.name] < 4
 
 
 def _best(cands):
@@ -133,7 +139,8 @@ def _gloves_holder(player, board):
 
 
 def _spare_holder(player, board, item, allowed):
-    """남는 아이템을 받을 칸: 아직 못 만든 추천 아이템에 그 조각이 드는 유닛, 없으면 아이템이 가장 많은 유닛, 같으면 비싼 것. 자연의 힘은
+    """남는 아이템을 받을 칸: 아직 못 만든 추천 아이템에 그 조각이 드는 유닛, 없으면 아이템이 가장 많은 유닛, 같으면 비싼 것(암살자 상징은
+    사거리 4가 아닌 유닛이 먼저다). 자연의 힘은
     아이템이 가장 적은 유닛이다. 캐리의 추천 아이템은 덱 유닛에게만 준다(덱 밖 유닛이 들면 transfer_action이 그 유닛을 팔 수 있다)."""
     fits = _open if item in basic_items else _room
     carried = bool(board) and any(item in board['items'][n] for n in carriers(board))
@@ -143,21 +150,24 @@ def _spare_holder(player, board, item, allowed):
     if item == 'force_of_nature':
         return min(cands, key=lambda cu: (len(cu[1].items), COST[cu[1].name]))[0]
     needs = lambda u: any(item in item_builds[i] for i in (board['items'].get(u.name, ()) if board else ()) if i not in u.items)
-    return max(cands, key=lambda cu: (needs(cu[1]), len(cu[1].items), COST[cu[1].name], cu[1].stars))[0]
+    return max(cands, key=lambda cu: (_leap_ok(cu[1], item), needs(cu[1]), len(cu[1].items), COST[cu[1].name], cu[1].stars))[0]
 
 
 def _emblem(player, board, comps, ok):
     """주걱으로 특성 아이템 만들기(손잡이 emblem, audit/fidelity.md 49절): 행동 하나 또는 None. 좋은 특성은 지금 보드에서 그 하나로 단계가 오르고,
-    목표 덱의 유닛만 선 보드에서도 그 하나로 단계가 오르는 것이다(선택받은 자가 덱 유닛이면 그 특성을 하나 더 센다. 덱이 없으면 만들지 않는다).
+    목표 덱의 유닛만 선 보드에서도 그 하나로 단계가 오르는 것이다(선택받은 자가 덱 유닛이면 그 특성을 하나 더 세고, 유닛이 들었거나 칸에 있는
+    상징도 센다. 덱이 없으면 만들지 않는다).
     덱에 그 특성 유닛이 많은 것이 먼저다. 주걱을 든 보드 유닛이 있으면 거기에 조각을 올려 마저 만든다. 없으면 칸의 주걱을 받을 유닛에게 올린다:
-    그 특성이 없고 새로 시작할 수 있는 보드 유닛 가운데 덱이 그 특성 아이템을 추천한 유닛, 덱 유닛, 추천 아이템이 들어갈 자리를 막지 않는 유닛,
-    아이템이 많은 유닛, 비싼 유닛 순서다(실제 기록: 다른 완성 아이템이 가장 많은 유닛이 58%)."""
+    그 특성이 없고 새로 시작할 수 있는 보드 유닛 가운데 덱이 그 특성 아이템을 추천한 유닛, (암살자 상징이면) 사거리 4가 아닌 유닛, 덱 유닛, 추천
+    아이템이 들어갈 자리를 막지 않는 유닛, 아이템이 많은 유닛, 비싼 유닛 순서다(실제 기록: 다른 완성 아이템이 가장 많은 유닛이 58%)."""
     if not board:
         return None
     on = _board(player)
     now = trait_table([u for _, u in on])
     deck = Counter(t for n in set(board['units']) for t in CHAMPION_TRAITS[n])
     deck.update(u.chosen for u in units_of(player) if u.chosen and u.name in board['units'])
+    owned = [it for u in units_of(player) for it in u.items] + list(player.item_bench)
+    deck.update(EMBLEM_TRAIT[it] for it in owned if it in EMBLEM_TRAIT)  # 이미 가진 상징도 그 덱 보드에 선다
     level = lambda t, n: sum(n >= s for s in tiers[t])
     good = lambda t: level(t, now.get(t, 0) + 1) > level(t, now.get(t, 0)) and level(t, deck[t] + 1) > level(t, deck[t])
     cands = sorted(((idx, t) for idx, c in comps if c in EMBLEM and good(t := EMBLEM[c])), key=lambda p: -deck[p[1]])
@@ -174,9 +184,9 @@ def _emblem(player, board, comps, ok):
 
     def rank(cu, t):
         u = cu[1]
-        unmade = sum(it not in u.items for it in board['items'][u.name]) if u.name in names else 0
-        return (trait_items[t] in board['items'].get(u.name, ()), u.name in board['units'], len(u.items) + 1 + unmade <= 3, len(u.items),
-                COST[u.name], u.stars)
+        unmade = sum((Counter(board['items'][u.name]) - Counter(u.items)).values()) if u.name in names else 0  # 같은 추천 둘은 둘로 센다
+        return (trait_items[t] in board['items'].get(u.name, ()), _leap_ok(u, trait_items[t]), u.name in board['units'],
+                len(u.items) + 1 + unmade <= 3, len(u.items), COST[u.name], u.stars)
 
     for idx, t in cands:
         holders = [(c, u) for c, u in on if _open(u) and lacks(u, t) and ok(spatula, c)]

@@ -18,13 +18,13 @@ from Simulator.pool_stats import buy_cost
 from Simulator.stats import COST, round_stage
 from Simulator.utils import x_y_to_1d_coord
 from meta.human_deck import SPREAD, choose, copies, held_items, own_items, score, scout, units_of
-from meta.decks_1024 import CHAMPION_TRAITS, trait_counts
+from meta.decks_1024 import CHAMPION_TRAITS, EMBLEM_TRAIT, trait_counts
 from meta.human_five import (FIVE_COSTS, active_of, board_units, family_buy, family_in, family_short, pick_five,
                              swap_out, trait_table)
 from meta.human_items import item_action, transfer_action
 from meta.human_macro import (action, carry3, early_mode, fast_start, late_hp, late_plan, low_eight_plan, nine_plan, plan, spend_plan, stable, stay_level,
                               strong, top_carry2)
-from meta.lobby import BOARDS, DeckPolicy
+from meta.lobby import BOARDS, DeckPolicy, carriers
 
 
 def textbook_knobs(names):
@@ -112,7 +112,8 @@ def worth(unit):
 def improvement(units, cand, k, deck, room):
     """후보 유닛 cand를 보드 units에 넣을 때 ((점수 이득, 내릴 유닛이 덱 밖인가), 시너지 이득, 내릴 유닛). 빈자리가 있으면 그냥
     넣고, 없으면 선택받은 자가 아닌 보드 유닛 중 점수가 가장 오르는 것과 바꾼다(같으면 덱 밖 유닛을 내린다). 후보가 없으면 None.
-    특성 수는 기준 표(trait_table: 같은 이름 한 번, 상징, 선택받은 자 +1)를 한 번 세고 짝마다 유닛 특성만 더하고 뺀다(속도)."""
+    특성 수는 기준 표(trait_table: 같은 이름 한 번, 상징, 선택받은 자 +1)를 한 번 세고 짝마다 유닛 특성과 그 유닛이 든 상징을 더하고
+    뺀다(속도). 상징을 안 옮기면 상징 든 유닛을 내려도 특성이 남는 줄 알아서 다시 세는 규칙(undup)과 끝없이 맞바꾼다(audit/fidelity.md 49절)."""
     counts, names = trait_table(units), Counter(u.name for u in units)
     base_syn = active_of(counts)
     worth_sum = sum(worth(u) for u in units)
@@ -126,6 +127,10 @@ def improvement(units, cand, k, deck, room):
         if names[cand.name] - (w is not None and w.name == cand.name) == 0:
             for t in CHAMPION_TRAITS[cand.name]:
                 c[t] = c.get(t, 0) + 1
+        for u, d in ((w, -1), (cand, 1)):
+            for it in (u.items if u is not None else ()):
+                if it in EMBLEM_TRAIT:
+                    c[EMBLEM_TRAIT[it]] = c.get(EMBLEM_TRAIT[it], 0) + d
         syn = active_of(c)
         gain = worth(cand) - (worth(w) if w is not None else 0) + k['syn_point'] * (syn - base_syn)
         key = (gain, w is not None and w.name not in deck)
@@ -550,9 +555,10 @@ class HumanPolicy(DeckPolicy):
 
     def copy_items(self, player):
         """손잡이 copy_items(audit/fidelity.md 49절): 벤치 유닛이 아이템을 들었고 보드에 같은 이름 유닛이 서 있으면, 보드 장이 선택받은 자가 아니고
-        별이 벤치 장보다 높지 않고 아이템이 더 적을 때는 둘의 자리를 바꾼다. 그 밖이면 벤치 장을 판다. 팔면 아이템이 아이템 칸으로 돌아오고
-        아이템 규칙이 보드 유닛에게 준다(10.24에는 아이템을 옮기는 수단이 파는 것뿐이다). 아이템 칸에 자리가 있을 때만 팔고, 선택받은 자는
-        팔지 않는다."""
+        벤치 장의 별이 더 높거나 별이 같고 아이템이 더 많을 때는 둘의 자리를 바꾼다. 그 밖이면 벤치 장을 판다. 팔면 아이템이 아이템 칸으로
+        돌아오고 아이템 규칙이 보드 유닛에게 준다(10.24에는 아이템을 옮기는 수단이 파는 것뿐이다). 아이템 칸에 자리가 있을 때만 팔고, 선택받은
+        자와 모으는 중인 장은 팔지 않는다: 그 이름이 아직 다 1성이거나(2성을 만드는 짝), 느린 리롤 덱이 3성으로 모으는 캐리(가장 싼 캐리,
+        human_macro.carry3이 보는 유닛)가 아직 3성이 아닐 때다. 그런 장은 예전처럼 아이템을 든 채 벤치에 남는다."""
         free = sum(it is None for it in player.item_bench)
         for i, b in enumerate(player.bench):
             if not (b and own_items(b)):
@@ -560,9 +566,11 @@ class HumanPolicy(DeckPolicy):
             for x, y, u in board_units(player):
                 if u.name != b.name:
                     continue
-                if not u.chosen and u.stars <= b.stars and len(own_items(u)) < len(own_items(b)):
+                if not u.chosen and (u.stars < b.stars or u.stars == b.stars and len(own_items(u)) < len(own_items(b))):
                     return f'5_{x_y_to_1d_coord(x, y)}_{28 + i}'
-                if not b.chosen and len(own_items(b)) <= free:
+                best = max(v.stars for v in units_of(player) if v.name == b.name)
+                collecting = best == 1 or (self.slow and best < 3 and b.name == min(carriers(self.board), key=lambda c: COST[c]))
+                if not b.chosen and not collecting and len(own_items(b)) <= free:
                     return f'4_{28 + i}'
         return None
 

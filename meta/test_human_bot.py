@@ -334,9 +334,10 @@ def unique_item_goes_to_the_carry_without_it_test():
 
 
 def emblem_is_made_when_it_raises_a_trait_level_test():
-    """주걱으로 특성 아이템 만들기(손잡이 emblem, audit/fidelity.md 49절). 지금 보드에서 그 하나로 특성 단계가 오르고 목표 덱에 그 특성 유닛이
-    (첫 기준 인원 - 1)명 이상이면 만든다. 주걱을 먼저 올리고 다음 행동에 조각을 올린다. 받는 유닛은 그 특성이 없는 보드 유닛 가운데 덱 유닛,
-    추천 아이템 자리를 막지 않는 유닛, 아이템이 많은 유닛 순서다. 황혼은 2, 4, 6명에서 오르고 황혼 덱의 캐리 진은 추천 아이템이 둘이다."""
+    """주걱으로 특성 아이템 만들기(손잡이 emblem, audit/fidelity.md 49절). 지금 보드에서 그 하나로 특성 단계가 오르고 목표 덱의 유닛만 선
+    보드에서도 그 하나로 단계가 오르면 만든다(둘째 조건은 아래 검사). 주걱을 먼저 올리고 다음 행동에 조각을 올린다. 받는 유닛은 그 특성이 없는
+    보드 유닛 가운데 덱 유닛, 추천 아이템 자리를 막지 않는 유닛, 아이템이 많은 유닛 순서다. 황혼은 2, 4, 6명에서 오르고 황혼 덱의 캐리 진은
+    추천 아이템이 둘이다."""
     from meta.human_items import item_action
     from meta.lobby import BOARDS
     dusks = next(b for b in BOARDS if b['name'] == 'Chosen Dusks')
@@ -389,11 +390,87 @@ def trait_table_counts_an_emblem_on_either_copy_test():
     assert trait_table(twins[::-1]) == {'warlord': 1, 'vanguard': 1, 'dusk': 1}
 
 
+def board_score_moves_emblems_with_their_holders_test():
+    """보드 점수 셈(improvement)은 내리는 유닛이 든 상징을 빼고 올리는 유닛이 든 상징을 더한다(검토에서 찾음, audit/fidelity.md 49절). 예전에는
+    유닛 특성만 더하고 빼서, 상징을 든 유닛을 내려도 그 특성이 남는 줄 알았다. 그래서 4-1 전 후반 덱에서 「가장 센 보드」 규칙이 상징 든 유닛을
+    내리면 「겹친 이름」 규칙(특성을 처음부터 다시 센다)이 도로 올려서, 한 턴의 60행동을 같은 두 유닛을 맞바꾸는 데 다 썼다. 사교도 덱, 레벨 4:
+    칼리스타가 선봉대 상징을 들어 아트록스와 선봉대 2를 켰고, 벤치에 카시오페아가 왔다."""
+    from Simulator.item_stats import trait_items
+    from Simulator.observation.token.action import ActionToken
+    from meta.human_bot import KNOBS, HumanPolicy, improvement
+    from meta.human_five import active_of, trait_table
+    from meta.lobby import BOARDS
+    board = plain(['kalista', 'aatrox', 'aatrox', 'lux'])
+    board[0].items = [trait_items['vanguard']]
+    for cand in plain(['cassiopeia']) + [Unit(name='nidalee', stars=3, items=[trait_items['duelist']], chosen=False)]:
+        _, gain, out = improvement(board, cand, KNOBS, set(), room=False)
+        after = [u for u in board if u is not out] + [cand]
+        assert gain == active_of(trait_table(after)) - active_of(trait_table(board)), (cand.name, out.name, gain)
+    p = deck_player(['kalista', 'aatrox', 'aatrox', 'lux'], bench_units=['cassiopeia'])
+    p.board[3][0].stars, p.board[0][0].items, p.level = 2, [trait_items['vanguard']], 4
+    policy = HumanPolicy(p.default_agent, next(b for b in BOARDS if b['name'] == 'Dusk Cultists'), [], random.Random(0), {'no_dup': True})
+    for _ in range(60):
+        act = policy(p, [' '] * 5, 10, ActionToken(p).fetch_action_mask().reshape(55, 38))
+        if not act.startswith('5_'):
+            break
+        p.move_champ_action(*(int(v) for v in act.split('_')[1:]))
+    assert not act.startswith('5_') and p.bench[0].name == 'cassiopeia'  # 자리만 고르고 턴을 넘긴다. 예전에는 60행동 내내 맞바꿨다
+
+
+def emblem_keeps_the_slot_for_a_second_copy_of_a_recommended_item_test():
+    """추천 아이템에 같은 것이 둘이면 둘 다 만들 몫으로 센다(검토에서 찾음, audit/fidelity.md 49절). 깨달은 자 요술사 덱의 나미는 루덴의 메아리 둘과
+    수은 장식띠를 추천받는다. 루덴 하나와 수은을 든 나미의 남은 한 자리는 둘째 루덴 몫이라 상징은 다른 유닛(탈론, 칸 1)이 받는다. 예전에는 「든
+    아이템에 그 이름이 있나」로만 봐서 남은 추천이 없다고 보고 나미(칸 4)에게 줬다. 결투가는 지금 보드와 덱 모두 피오라 하나라 1 -> 2로 오른다."""
+    from meta.human_items import item_action
+    from meta.lobby import BOARDS
+    mages = next(b for b in BOARDS if b['name'] == 'Enlightened Mages')
+    p = full_board(mages['units'])
+    p.board[1][0].items = ['ludens_echo', 'quicksilver']
+    p.item_bench = ['spatula', 'recurve_bow'] + [None] * 8
+    assert item_action(p, mages, 'win', 23, FULL, {'emblem': True}) == '6_1_0'
+
+
+def emblem_counts_the_emblems_already_owned_on_the_target_deck_test():
+    """좋은 특성의 둘째 조건(덱 유닛만 선 보드에서도 단계가 오른다)은 이미 가진 상징도 센다(검토에서 찾음, audit/fidelity.md 49절). 황혼 덱은 황혼
+    유닛이 다섯이라 상징 하나면 6으로 오른다. 유닛이 황혼 상징을 이미 들었거나 칸에 하나가 있으면 덱은 6이고, 하나 더해도 7이라 그대로다.
+    예전에는 가진 상징을 안 세서 둘째 황혼 상징을 만들었다(두 보기 모두 지금 보드에서는 그 하나로 단계가 오른다: 5 -> 6, 3 -> 4)."""
+    from Simulator.item_stats import trait_items
+    from meta.human_items import item_action
+    from meta.lobby import BOARDS
+    dusks = next(b for b in BOARDS if b['name'] == 'Chosen Dusks')
+    p = item_player(plain(['vayne', 'thresh', 'riven', 'cassiopeia', 'aatrox', 'jhin', 'zilean']), ['spatula', 'needlessly_large_rod'])
+    p.board[4][0].items = [trait_items['dusk']]  # 아트록스가 들었다
+    assert item_action(p, dusks, 'win', 23, FULL, {'emblem': True}) is None
+    p = item_player(plain(['vayne', 'thresh', 'riven', 'aatrox', 'jhin']), [trait_items['dusk'], 'spatula', 'needlessly_large_rod'])
+    assert item_action(p, dusks, 'win', 23, FULL, {'emblem': True}) is None  # 칸의 완성 상징은 남는 아이템 규칙이 올린다
+
+
+def assassin_emblem_goes_to_a_long_range_unit_last_test():
+    """암살자 상징은 사거리 4 유닛(진 같은 원거리 딜러)을 맨 나중에 고른다(검토에서 찾음, audit/fidelity.md 49절). 암살자는 싸움이 시작되면 적
+    뒷줄로 뛰어든다. 실제 끝 보드의 암살자 상징 5,204개 가운데 사거리 4 유닛이 든 것은 6.0%(진 1.4%)인데, 아이템이 많은 유닛부터 주던 봇은
+    19%였다. 주걱으로 만들 때도, 칸의 완성 상징을 올릴 때(손잡이 spare)도 같다. 사교도 덱: 무한의 대검을 든 진(칸 24) 대신 질리언(칸 1)."""
+    from Simulator.item_stats import trait_items
+    from meta.human_items import item_action
+    from meta.lobby import BOARDS
+    cultists = next(b for b in BOARDS if b['name'] == 'Chosen Cultists')
+
+    def act(bench, knobs):
+        p = full_board(cultists['units'])
+        p.board[6][0].items = ['infinity_edge']
+        p.item_bench = bench + [None] * (10 - len(bench))
+        return item_action(p, cultists, 'win', 23, FULL, knobs)
+    assert act(['spatula', 'sparring_gloves'], {'emblem': True}) == '6_1_0'
+    assert act([trait_items['assassin']], {'spare': 'stage4'}) == '6_1_0'
+    assert act([trait_items['dusk']], {'spare': 'stage4'}) == '6_24_0'  # 다른 상징은 그대로 아이템이 많은 유닛에게
+
+
 def bench_copy_with_items_is_swapped_in_or_sold_test():
     """벤치에 남은 장의 아이템(손잡이 copy_items, audit/fidelity.md 49절). 벤치 유닛이 아이템을 들었고 보드에 같은 이름 유닛이 서 있으면: 보드 장이
-    선택받은 자가 아니고 별이 벤치 장보다 높지 않고 아이템이 더 적으면 자리를 바꾸고, 그 밖이면 벤치 장을 판다(아이템이 칸으로 돌아온다).
-    아이템 칸에 자리가 있을 때만 팔고 선택받은 자는 팔지 않는다."""
+    선택받은 자가 아니고, 벤치 장의 별이 더 높거나 별이 같고 아이템이 더 많으면 자리를 바꾼다. 그 밖이면 벤치 장을 판다(아이템이 칸으로
+    돌아온다). 아이템 칸에 자리가 있을 때만 팔고, 선택받은 자와 모으는 중인 장은 팔지 않는다(검토에서 찾음): 그 이름이 아직 다 1성이거나(2성을
+    만드는 짝), 느린 리롤 덱이 3성으로 모으는 캐리(가장 싼 캐리)가 아직 3성이 아닐 때다."""
     from meta.human_bot import HumanPolicy
+    from meta.lobby import BOARDS
     policy = HumanPolicy(None, SHARPSHOOTERS, [], random.Random(0))
     jhin = lambda stars, items, chosen=False: Unit(name='jhin', stars=stars, items=items, chosen=chosen)
     act = lambda on, off, bench=(): policy.copy_items(item_player([on], list(bench), [off]))
@@ -406,6 +483,13 @@ def bench_copy_with_items_is_swapped_in_or_sold_test():
     assert act(jhin(2, []), jhin(2, ['thieves_gloves', 'bf_sword', 'bf_sword'])) == '5_0_28'  # 도적의 장갑이 빌려준 둘은 안 센다
     assert act(Unit(name='vayne', stars=1, items=[], chosen=False), jhin(1, ['infinity_edge'])) is None  # 보드에 같은 이름이 없다
     assert act(jhin(1, []), jhin(1, [])) is None  # 아이템이 없다
+    assert act(jhin(1, ['infinity_edge', 'last_whisper']), jhin(2, ['bf_sword'])) == '5_0_28'  # 벤치 장의 별이 더 높으면 아이템이 적어도 올린다
+    assert act(jhin(1, ['infinity_edge']), jhin(1, ['bf_sword'])) is None  # 1성 두 장은 2성을 만드는 짝이라 팔지 않는다
+    policy = HumanPolicy(None, next(b for b in BOARDS if b['name'] == 'Ninja Shades'), [], random.Random(0))  # 느린 리롤 덱, 가장 싼 캐리는 제드
+    unit = lambda name, stars, items: Unit(name=name, stars=stars, items=items, chosen=False)
+    assert act(unit('zed', 2, []), unit('zed', 1, ['recurve_bow'])) is None  # 3성으로 모으는 캐리의 사본은 팔지 않는다
+    assert act(unit('zed', 3, []), unit('zed', 1, ['recurve_bow'])) == '4_28'  # 3성이 됐으면 판다
+    assert act(unit('akali', 2, []), unit('akali', 1, ['recurve_bow'])) == '4_28'  # 가장 싼 캐리가 아니면 판다
 
 
 def human_policy_moves_carry_item_to_arrived_carrier_test():
