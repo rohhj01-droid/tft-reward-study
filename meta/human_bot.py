@@ -555,10 +555,11 @@ class HumanPolicy(DeckPolicy):
 
     def copy_items(self, player):
         """손잡이 copy_items(audit/fidelity.md 49절): 벤치 유닛이 아이템을 들었고 보드에 같은 이름 유닛이 서 있으면, 보드 장이 선택받은 자가 아니고
-        벤치 장의 별이 더 높거나 별이 같고 아이템이 더 많을 때는 둘의 자리를 바꾼다. 그 밖이면 벤치 장을 판다. 팔면 아이템이 아이템 칸으로
+        벤치 장의 별이 더 높거나 별이 같고 아이템이 더 많을 때는 빈손인 보드 장과는 자리를 바꾸고 아이템 든 보드 장은 판다(빈자리는 보드 채우기가
+        메운다. 자리만 바꾸면 보드 장이 든 상징을 보고 「가장 센 보드」 규칙이 되돌려 끝없이 맞바꾼다). 그 밖이면 벤치 장을 판다. 팔면 아이템이 아이템 칸으로
         돌아오고 아이템 규칙이 보드 유닛에게 준다(10.24에는 아이템을 옮기는 수단이 파는 것뿐이다). 아이템 칸에 자리가 있을 때만 팔고, 선택받은
-        자와 모으는 중인 장은 팔지 않는다: 그 이름이 아직 다 1성이거나(2성을 만드는 짝), 느린 리롤 덱이 3성으로 모으는 캐리(가장 싼 캐리,
-        human_macro.carry3이 보는 유닛)가 아직 3성이 아닐 때다. 그런 장은 예전처럼 아이템을 든 채 벤치에 남는다."""
+        자는 팔지 않는다. 느린 리롤 덱이 3성으로 모으는 캐리(가장 싼 캐리, human_macro.carry3이 보는 유닛)의 2성 사본도 팔지 않는다(세 장을
+        잃는다). 1성 사본은 모으는 중이어도 판다: 안 팔아도 3성 완성이 늘지 않고 아이템 든 장만 벤치에 남았다(49절 셋째 시험)."""
         free = sum(it is None for it in player.item_bench)
         for i, b in enumerate(player.bench):
             if not (b and own_items(b)):
@@ -566,12 +567,14 @@ class HumanPolicy(DeckPolicy):
             for x, y, u in board_units(player):
                 if u.name != b.name:
                     continue
-                if not u.chosen and (u.stars < b.stars or u.stars == b.stars and len(own_items(u)) < len(own_items(b))):
+                better = not u.chosen and (u.stars < b.stars or u.stars == b.stars and len(own_items(u)) < len(own_items(b)))
+                if better and not own_items(u):
                     return f'5_{x_y_to_1d_coord(x, y)}_{28 + i}'
+                out, at = (u, x_y_to_1d_coord(x, y)) if better else (b, 28 + i)  # 떠날 장: 별이 낮거나 아이템이 적은 쪽
                 best = max(v.stars for v in units_of(player) if v.name == b.name)
-                collecting = best == 1 or (self.slow and best < 3 and b.name == min(carriers(self.board), key=lambda c: COST[c]))
-                if not b.chosen and not collecting and len(own_items(b)) <= free:
-                    return f'4_{28 + i}'
+                collecting = self.slow and out.stars == 2 and best < 3 and b.name == min(carriers(self.board), key=lambda c: COST[c])
+                if not out.chosen and not collecting and len(own_items(out)) <= free:
+                    return f'4_{at}'
         return None
 
     def undup(self, player):

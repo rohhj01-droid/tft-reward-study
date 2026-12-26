@@ -466,9 +466,10 @@ def assassin_emblem_goes_to_a_long_range_unit_last_test():
 
 def bench_copy_with_items_is_swapped_in_or_sold_test():
     """벤치에 남은 장의 아이템(손잡이 copy_items, audit/fidelity.md 49절). 벤치 유닛이 아이템을 들었고 보드에 같은 이름 유닛이 서 있으면: 보드 장이
-    선택받은 자가 아니고, 벤치 장의 별이 더 높거나 별이 같고 아이템이 더 많으면 자리를 바꾼다. 그 밖이면 벤치 장을 판다(아이템이 칸으로
-    돌아온다). 아이템 칸에 자리가 있을 때만 팔고, 선택받은 자와 모으는 중인 장은 팔지 않는다(검토에서 찾음): 그 이름이 아직 다 1성이거나(2성을
-    만드는 짝), 느린 리롤 덱이 3성으로 모으는 캐리(가장 싼 캐리)가 아직 3성이 아닐 때다."""
+    선택받은 자가 아니고, 벤치 장의 별이 더 높거나 별이 같고 아이템이 더 많으면 빈손인 보드 장과는 자리를 바꾸고 아이템 든 보드 장은 판다(빈자리는
+    보드 채우기가 메운다). 그 밖이면 벤치 장을 판다(아이템이 칸으로
+    돌아온다). 아이템 칸에 자리가 있을 때만 팔고, 선택받은 자는 팔지 않는다. 느린 리롤 덱이 3성으로 모으는 캐리(가장 싼 캐리)의 2성 사본도
+    팔지 않는다(세 장을 잃는다). 1성 사본과 1성 짝은 판다: 안 팔아 봐도 3성 완성은 늘지 않고 아이템 든 장만 벤치에 남았다(49절 셋째 시험)."""
     from meta.human_bot import HumanPolicy
     from meta.lobby import BOARDS
     policy = HumanPolicy(None, SHARPSHOOTERS, [], random.Random(0))
@@ -483,13 +484,41 @@ def bench_copy_with_items_is_swapped_in_or_sold_test():
     assert act(jhin(2, []), jhin(2, ['thieves_gloves', 'bf_sword', 'bf_sword'])) == '5_0_28'  # 도적의 장갑이 빌려준 둘은 안 센다
     assert act(Unit(name='vayne', stars=1, items=[], chosen=False), jhin(1, ['infinity_edge'])) is None  # 보드에 같은 이름이 없다
     assert act(jhin(1, []), jhin(1, [])) is None  # 아이템이 없다
-    assert act(jhin(1, ['infinity_edge', 'last_whisper']), jhin(2, ['bf_sword'])) == '5_0_28'  # 벤치 장의 별이 더 높으면 아이템이 적어도 올린다
-    assert act(jhin(1, ['infinity_edge']), jhin(1, ['bf_sword'])) is None  # 1성 두 장은 2성을 만드는 짝이라 팔지 않는다
+    assert act(jhin(1, []), jhin(2, ['bf_sword'])) == '5_0_28'  # 벤치 장의 별이 더 높으면 올린다
+    assert act(jhin(1, ['infinity_edge', 'last_whisper']), jhin(2, ['bf_sword'])) == '4_0'  # 별 낮은 보드 장이 아이템을 들었으면 그 장을 판다
+    assert act(jhin(2, ['bf_sword']), jhin(2, ['infinity_edge', 'last_whisper'])) == '4_0'  # 별이 같고 보드 장이 덜 들었을 때도
+    assert act(jhin(1, ['infinity_edge']), jhin(2, ['bf_sword']), bench=['bf_sword'] * 10) is None  # 칸에 자리가 없으면 그대로 둔다
+    assert act(jhin(1, ['infinity_edge']), jhin(1, ['bf_sword'])) == '4_28'  # 1성 두 장(2성을 만드는 짝)이어도 판다
     policy = HumanPolicy(None, next(b for b in BOARDS if b['name'] == 'Ninja Shades'), [], random.Random(0))  # 느린 리롤 덱, 가장 싼 캐리는 제드
     unit = lambda name, stars, items: Unit(name=name, stars=stars, items=items, chosen=False)
-    assert act(unit('zed', 2, []), unit('zed', 1, ['recurve_bow'])) is None  # 3성으로 모으는 캐리의 사본은 팔지 않는다
-    assert act(unit('zed', 3, []), unit('zed', 1, ['recurve_bow'])) == '4_28'  # 3성이 됐으면 판다
-    assert act(unit('akali', 2, []), unit('akali', 1, ['recurve_bow'])) == '4_28'  # 가장 싼 캐리가 아니면 판다
+    assert act(unit('zed', 2, []), unit('zed', 1, ['recurve_bow'])) == '4_28'  # 1성 사본은 3성으로 모으는 캐리여도 판다
+    assert act(unit('zed', 2, ['bf_sword']), unit('zed', 2, ['recurve_bow'])) is None  # 그 캐리의 2성 사본은 팔지 않는다
+    assert act(Unit(name='zed', stars=2, items=[], chosen='ninja'), unit('zed', 2, ['recurve_bow'])) is None  # 보드 장이 선택받은 자여도
+    assert act(unit('zed', 3, []), unit('zed', 2, ['recurve_bow'])) == '4_28'  # 3성이 됐으면 판다
+    assert act(unit('akali', 2, ['bf_sword']), unit('akali', 2, ['recurve_bow'])) == '4_28'  # 가장 싼 캐리가 아니면 판다
+
+
+def bench_copy_rule_does_not_fight_the_strongest_board_rule_test():
+    """벤치 장이 더 나은데(별이 높거나, 별이 같고 아이템이 많다) 보드 장도 아이템을 들었으면, 자리를 바꾸지 않고 보드 장을 판다(무작위 보드에서
+    찾음, audit/fidelity.md 49절). 자리만 바꾸면 보드 장이 든 상징 때문에 「가장 센 보드」 규칙이 도로 올려서 한 턴 내내 맞바꿨다. 사교도 덱,
+    4-1 전: 1성 엘리스가 결투가 상징을 들어 칼리스타와 결투가 2를 켰고, 벤치에 아이템 든 2성 엘리스가 있다."""
+    from Simulator.item_stats import trait_items
+    from Simulator.observation.token.action import ActionToken
+    from meta.human_bot import HumanPolicy
+    from meta.lobby import BOARDS
+    p = deck_player(['elise', 'kalista', 'aatrox', 'pyke'], bench_units=['elise'])
+    p.board[0][0].items, p.bench[0].stars, p.bench[0].items, p.level = [trait_items['duelist']], 2, ['giant_slayer'], 4
+    policy = HumanPolicy(p.default_agent, next(b for b in BOARDS if b['name'] == 'Dusk Cultists'), [], random.Random(0),
+                         {'no_dup': True, 'copy_items': True})
+    acts = []
+    for _ in range(60):
+        acts.append(policy(p, [' '] * 5, 10, ActionToken(p).fetch_action_mask().reshape(55, 38)))
+        if acts[-1][0] not in '45':
+            break
+        (p.sell_action if acts[-1][0] == '4' else p.move_champ_action)(*(int(v) for v in acts[-1].split('_')[1:]))
+    on = [(u.name, u.stars) for row in p.board for u in row if u]
+    assert len(acts) < 10 and ('elise', 2) in on and ('elise', 1) not in on, (acts[:8], on)
+    assert trait_items['duelist'] in p.item_bench  # 판 장의 상징은 칸으로 돌아온다
 
 
 def human_policy_moves_carry_item_to_arrived_carrier_test():
