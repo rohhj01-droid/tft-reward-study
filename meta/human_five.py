@@ -80,8 +80,9 @@ def active_traits(player):
 
 
 def active_of(counts):
-    """특성 수 표에서 켜진 특성(첫 단계 이상)에 든 인원의 합."""
-    return sum(n for t, n in counts.items() if t in tiers and n >= tiers[t][0])
+    """특성 수 표에서 켜진 특성(첫 단계 이상)에 든 인원의 합. 닌자는 정확히 1명이나 4명일 때만 켜진다(시뮬레이터
+    get_origin_class_tier와 같다, audit/fidelity.md 50절 라)."""
+    return sum(n for t, n in counts.items() if t in tiers and (n in tiers[t] if t == 'ninja' else n >= tiers[t][0]))
 
 
 def active_count(units):

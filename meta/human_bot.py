@@ -127,6 +127,8 @@ def improvement(units, cand, k, deck, room):
         if names[cand.name] - (w is not None and w.name == cand.name) == 0:
             for t in CHAMPION_TRAITS[cand.name]:
                 c[t] = c.get(t, 0) + 1
+        if cand.chosen:  # 올리는 유닛이 선택받은 자이면 그 특성을 하나 더 센다(trait_table과 같은 셈, audit/fidelity.md 50절)
+            c[cand.chosen] = c.get(cand.chosen, 0) + 1
         for u, d in ((w, -1), (cand, 1)):
             for it in (u.items if u is not None else ()):
                 if it in EMBLEM_TRAIT:

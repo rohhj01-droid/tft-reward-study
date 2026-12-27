@@ -417,6 +417,49 @@ def board_score_moves_emblems_with_their_holders_test():
     assert not act.startswith('5_') and p.bench[0].name == 'cassiopeia'  # 자리만 고르고 턴을 넘긴다. 예전에는 60행동 내내 맞바꿨다
 
 
+def board_score_counts_the_extra_trait_of_a_chosen_candidate_test():
+    """보드 점수 셈(improvement)은 올리는 유닛이 선택받은 자이면 그 특성을 하나 더 센다. 처음부터 세는 쪽(trait_table, 시뮬레이터와 같은 셈)이
+    그렇게 세기 때문이다(audit/fidelity.md 50절). 예전에는 유닛 특성만 더해서, 선택받은 자를 올려 특성이 켜지거나 한 단계 오르는 것을 몰랐다:
+    결투가가 없는 보드에 결투가 선택받은 자 피오라를 올리면 결투가 2가 켜지는데 이득을 0으로 보았다. 4-1 전에 덱 밖 선택받은 자를 사고 올릴지,
+    누구를 내릴지가 이 셈에 달려 있다. 셋째 보기는 같은 이름(야스오)이 이미 보드에 있어 유닛 특성은 다시 안 세고 선택받은 자 몫만 는다."""
+    from meta.human_bot import KNOBS, improvement
+    from meta.human_five import active_of, trait_table
+    fiora, yasuo = (Unit(name=n, stars=2, items=[], chosen='duelist') for n in ('fiora', 'yasuo'))
+    for names, cand in ((['garen', 'vayne', 'nidalee', 'lux'], fiora), (['fiora', 'garen', 'vayne', 'lux'], yasuo),
+                        (['yasuo', 'garen', 'vayne', 'lux'], yasuo)):
+        board = plain(names)
+        for room in (True, False):
+            _, gain, out = improvement(board, cand, KNOBS, set(), room=room)
+            after = [u for u in board if u is not out] + [cand]
+            assert gain == active_of(trait_table(after)) - active_of(trait_table(board)), (names, room, out and out.name, gain)
+    # 빈자리가 없을 때: 가렌(값 1)을 내리고 피오라 2성(값 3)을 올리면 결투가 2가 켜져 점수가 2 + 2 × syn_point 오른다
+    (score, _), syn, out = improvement(plain(['garen', 'vayne', 'nidalee', 'lux']), fiora, KNOBS, set(), room=False)
+    assert (out.name, syn, score) == ('garen', 2, 2 + 2 * KNOBS['syn_point'])
+
+
+def board_score_counts_ninjas_only_at_exactly_one_or_four_test():
+    """보드 점수의 「켜진 특성의 인원」(active_of)은 시뮬레이터가 단계를 주는 특성만 센다. 닌자는 정확히 1명이나 4명일 때만 켜진다
+    (Simulator/origin_class.get_origin_class_tier). 2명, 3명을 켜진 것으로 세면 닌자가 하나인 보드에 둘째 닌자를 올리는 것을 특성이
+    느는 것으로 본다(audit/fidelity.md 50절 라)."""
+    from Simulator import origin_class
+    from Simulator.origin_class_stats import tiers
+    from meta.human_bot import KNOBS, improvement
+    from meta.human_five import active_of
+    assert [active_of({'ninja': n}) for n in range(5)] == [0, 1, 0, 0, 4]
+    kept = origin_class.amounts
+    try:
+        for trait in tiers:  # 모든 특성과 인원: 점수 셈이 세는가 = 시뮬레이터가 단계를 주는가
+            for n in range(11):
+                origin_class.amounts = {trait: {'blue': n}}
+                on = origin_class.get_origin_class_tier('blue', trait) > 0
+                assert active_of({trait: n}) == (n if on else 0), (trait, n)
+    finally:
+        origin_class.amounts = kept
+    kennen = Unit(name='kennen', stars=1, items=[], chosen=False)
+    assert improvement(plain(['zed', 'garen', 'vayne', 'lux']), kennen, KNOBS, set(), room=True)[1] == -1  # 닌자 둘이 되면 제드의 닌자가 꺼진다
+    assert improvement(plain(['zed', 'akali', 'shen', 'lux']), kennen, KNOBS, set(), room=True)[1] == 4  # 넷째 닌자가 와야 닌자 4가 켜진다
+
+
 def emblem_keeps_the_slot_for_a_second_copy_of_a_recommended_item_test():
     """추천 아이템에 같은 것이 둘이면 둘 다 만들 몫으로 센다(검토에서 찾음, audit/fidelity.md 49절). 깨달은 자 요술사 덱의 나미는 루덴의 메아리 둘과
     수은 장식띠를 추천받는다. 루덴 하나와 수은을 든 나미의 남은 한 자리는 둘째 루덴 몫이라 상징은 다른 유닛(탈론, 칸 1)이 받는다. 예전에는 「든
@@ -1394,8 +1437,10 @@ def early_chosen_buys_an_off_deck_chosen_only_when_the_board_gets_stronger_test(
     assert policy().buy(p, shop, OPEN) is None  # 이미 선택받은 자를 들고 있다
     p.chosen = False
     assert policy(slot=15).buy(p, shop, OPEN) is None  # 4-1부터는 덱 유닛의 것만 산다
-    weak = ['fiora', 'fiora_duelist_c', 'fiora', 'fiora', 'fiora']
-    assert policy().buy(p, weak, OPEN) is None  # 피오라 2성(값 3)은 1성 명사수(값 1)와 바꿔도 명사수 넷이 깨져 점수가 안 오른다
+    duel = ['fiora', 'fiora_duelist_c', 'fiora', 'fiora', 'fiora']
+    assert policy().buy(p, duel, OPEN) == '3_1'  # 피오라 선택받은 자(결투가)는 혼자 결투가 2를 켠다. 명사수 넷이 셋이 돼도 점수가 오른다(50절)
+    weak = ['fiora', 'elise_cultist_c', 'fiora', 'fiora', 'fiora']
+    assert policy().buy(p, weak, OPEN) is None  # 엘리스 선택받은 자(사교도)는 사교도 둘이라 안 켜진다(셋부터). 명사수 넷만 깨져 점수가 안 오른다
     p.max_units += 1
     assert policy().buy(p, weak, OPEN) == '3_1'  # 빈자리가 있으면 올리기만 해도 세진다
     q = item_player(plain(['fiora']), [])  # 덱을 정하기 전(1단계)
@@ -1431,8 +1476,9 @@ def early_chosen_fields_keeps_and_releases_the_guest_test():
     assert 'vi' in policy().wanted(p) and 'vi' not in policy(slot=15).wanted(p) and 'vi' not in policy(on=False).wanted(p)
     assert policy(slot=15).host(p) is None  # 4-1부터는 올리지 않는다
     assert policy(slot=15).sell_chosen(p) == '4_28'  # 벤치의 덱 밖 선택받은 자는 판다
-    weak = held('fiora', 'duelist')
-    assert policy().host(weak) is None and policy().sell_chosen(weak) == '4_28'  # 올려도 세지지 않으면 판다
+    assert policy().host(held('fiora', 'duelist')) == '5_0_28'  # 피오라 선택받은 자(결투가)는 혼자 결투가 2를 켜서 올리면 세진다(50절)
+    weak = held('elise', 'cultist')
+    assert policy().host(weak) is None and policy().sell_chosen(weak) == '4_28'  # 올려도 세지지 않으면 판다(사교도는 셋부터라 둘로는 안 켜진다)
     on_board = full_board(SHOOTERS4 + ['vi'], bench_names=(), chosen=('vi',))
     on_board.chosen = 'warlord'
     assert policy().sell_chosen(on_board) is None and policy(slot=15).sell_chosen(on_board) is None  # 보드에 있으면 둔다
