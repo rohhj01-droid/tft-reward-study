@@ -5,12 +5,14 @@
 - 4-1 뒤 레벨 일정(그때 가이드: 4-1에 7, 5-1에 8은 거의 모두 한다): 다음 라운드를 시작할 때 살아 있던 자리 가운데 그 레벨에 닿은 몫.
 - 참고 값: 1등 자리가 마지막 라운드를 시작할 때 레벨 9 이상인 몫. 끝난 보드의 레벨이 아니라서 hra/evaluate.py meta의 값보다 낮게 나온다.
 
-    python -m audit.fidelity_flow results/spend_lesson_none_cap30_s750_tb-era.json
+    python -m audit.fidelity_flow results/spend_lesson_none_cap30_s750_tb-era.json --old-income
+
+2026-12-25 전 시뮬레이터로 돌린 기록(위 파일이 그렇다)은 초반 수입이 달라서 --old-income을 붙인다(hra/save_lesson.py 머리말).
 """
 import json
 import sys
 
-from hra.save_lesson import LAST, report, show
+from hra.save_lesson import LAST, OLD_START, START, report, show
 
 SCHEDULE = ((16, 7, '4-1에 레벨 7 (4-2 시작 레벨)'), (22, 8, '5-1에 레벨 8 (5-2 시작 레벨)'))
 
@@ -33,4 +35,7 @@ def main(path):
 
 
 if __name__ == '__main__':
+    if '--old-income' in sys.argv[2:]:
+        START.clear()
+        START.update(OLD_START)
     main(sys.argv[1])

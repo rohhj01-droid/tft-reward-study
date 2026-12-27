@@ -3,14 +3,31 @@
 
 실행: python -m hra.test_save_lesson
 """
-from hra.save_lesson import after, before_interest, ceiling, checks, early, first_difference, income, seat, verdict, walk
+import contextlib
+
+from hra.save_lesson import (OLD_START, PVE, START, after, before_interest, ceiling, checks, early, first_difference, income, seat,
+                             verdict, walk)
 from hra.plan_bot import safe_play
 from hra.spend_lesson import MADE, lesson
 from meta.lobby import N_PLAYERS
 
-# [칸, 레벨, 골드, 체력]. 2-1에 4골드를 쓰고 지고, 2-2를 지고, 2-3·2-5·2-6을 이기고, 크립에게 지고(연속 그대로), 3-1을 이긴 자리
+# [칸, 레벨, 골드, 체력]. 2-1에 4골드를 쓰고 지고, 2-2를 지고, 2-3·2-5·2-6을 이기고, 크립에게 지고(연속 그대로), 3-1을 이긴 자리.
+# 2026-12-25 전 시뮬레이터의 수입 규칙(1-3·1-4·2-1에 4·3·4, 2-2부터 5)으로 만든 곡선이라 old_income 안에서 읽는다
 CURVE = [[1, 2, 4, 100], [2, 2, 7, 100], [3, 3, 11, 100], [4, 4, 12, 98], [5, 4, 19, 95], [6, 4, 27, 95], [7, 4, 36, 95],
          [8, 4, 46, 95], [9, 4, 56, 90], [10, 4, 69, 90]]
+
+
+@contextlib.contextmanager
+def old_income():
+    """2026-12-25 전 시뮬레이터의 수입 규칙으로 읽는다(python -m hra.save_lesson --old-income과 같다)."""
+    now = dict(START)
+    START.clear()
+    START.update(OLD_START)
+    try:
+        yield
+    finally:
+        START.clear()
+        START.update(now)
 
 
 def before_interest_inverts_gold_plus_interest_test():
@@ -20,6 +37,7 @@ def before_interest_inverts_gold_plus_interest_test():
     assert [before_interest(t) for t in (10, 21, 32, 43, 54)] == [None] * 5
 
 
+@old_income()
 def walk_reads_wins_streaks_and_interest_from_a_curve_test():
     rows = {r['slot']: r for r in walk(CURVE)}
     assert rows[3] == {'slot': 3, 'before': 7, 'interest': 0, 'streak': 0, 'won': None, 'wins': 0, 'losses': 0}
@@ -38,6 +56,7 @@ def walk_stops_at_4_1_test():
     assert walk(long)[-1]['slot'] == 15
 
 
+@old_income()
 def walk_marks_an_income_it_cannot_explain_test():
     # 2-1을 15골드로 시작했는데 다음 수입 뒤가 15골드(이자 붙기 직전 골드 + 이자 = 10)인 자리는 없다
     odd = walk([[3, 3, 15, 100], [4, 4, 15, 98]])
@@ -57,11 +76,38 @@ def early_strategy_is_read_back_from_wins_and_losses_test():
 
 
 def ceiling_follows_the_income_rules_test():
-    wins = ceiling([True] * 10)
-    assert [wins[s] for s in (3, 4, 5, 6, 7, 8, 9)] == [10, 17, 25, 34, 45, 58, 71]   # 크립 라운드 뒤에도 연속 골드는 받는다
+    wins = ceiling([True] * 10)  # 2-2는 4골드에 연속 골드가 없다: 10 + 승리 1 + 이자 1 + 4 = 16
+    assert [wins[s] for s in (3, 4, 5, 6, 7, 8, 9)] == [10, 16, 24, 33, 44, 57, 70]   # 크립 라운드 뒤에도 연속 골드는 받는다
     losses = ceiling([False] * 10)
-    assert [losses[s] for s in (3, 4, 5, 6, 7, 8, 9)] == [10, 16, 23, 31, 41, 53, 66]
+    assert [losses[s] for s in (3, 4, 5, 6, 7, 8, 9)] == [10, 15, 22, 30, 40, 52, 65]
     assert sorted(wins) == list(range(3, 16))
+    with old_income():  # 2-2부터 5골드였던 때는 칸마다 1골드 많다
+        assert [ceiling([True] * 10)[s] for s in (3, 4, 5, 6, 7, 8, 9)] == [10, 17, 25, 34, 45, 58, 71]
+        assert [ceiling([False] * 10)[s] for s in (3, 4, 5, 6, 7, 8, 9)] == [10, 16, 23, 31, 41, 53, 66]
+
+
+def a_seat_that_never_spends_reads_as_spending_nothing_test():
+    """한 푼도 안 쓰는 길(ceiling)을 자리 곡선으로 넣으면, 되짚은 「이자 붙기 직전 골드」가 길을 만들 때의 값과 같고 쓴 돈이 0으로
+    읽힌다. 되짚기(walk), 수입 셈(income), 상한(ceiling)이 같은 수입 규칙을 쓴다는 뜻이다. 지금 시뮬레이터의 규칙과 2026-12-25 전 규칙
+    둘 다에서 본다. 예전에는 상한과 수입 셈이 2-2 수입을 5골드로 못박았다."""
+    def check():
+        for pattern in ([True] * 10, [False] * 10, [True, False] * 5):
+            for gold in (9, 10):
+                top, hp, results, before = ceiling(pattern, gold), 100, iter(pattern), {}
+                curve = [[1, 2, 0, 100], [2, 2, 0, 100]]
+                for slot in range(3, 16):
+                    curve.append([slot, 4, top[slot], hp])
+                    fight = slot not in PVE and slot < 15
+                    won = fight and next(results)
+                    before[slot + 1] = top[slot] + won
+                    hp -= 2 * (fight and not won)
+                s = seat(_row(curve))
+                assert all(s['inc'][t]['before'] == before[t] for t in range(4, 16)), (pattern, gold, s['inc'])
+                got = income(s)
+                assert (got['spent2'], got['spent']) == (0, 0), (pattern, gold, got)
+    check()
+    with old_income():
+        check()
 
 
 def verdict_uses_the_preregistered_cuts_test():
@@ -88,6 +134,7 @@ def checks_count_seats_meeting_each_benchmark_test():
     assert out[3]['median'] == 39 and out[3]['games'] == 1
 
 
+@old_income()
 def income_splits_the_twelve_incomes_and_gives_what_was_spent_test():
     rich = CURVE + [[11, 6, 60, 90], [12, 6, 63, 90], [13, 6, 64, 90], [14, 6, 66, 90], [15, 6, 70, 90]]
     i = income(seat(_row(rich)))

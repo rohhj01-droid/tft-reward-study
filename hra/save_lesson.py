@@ -6,18 +6,21 @@
 숫자를 세기 전에 적었다. 기록의 골드는 라운드를 시작할 때 수입을 받은 뒤 값이다. 이기고 진 것은 대전 라운드에서 체력이 줄었는지로
 알고, 거기서 연속 골드와 이자가 붙기 직전 골드를 되짚는다(walk). 4-1(15번째 칸) 뒤는 유령 대전이 생겨 되짚지 않는다.
 
-시뮬레이터의 수입 규칙(june Simulator/player.py의 gold_income·won_round): 1-3·1-4·2-1을 시작할 때 4·3·4골드, 2-2부터 5골드.
-이자는 직전 골드 10마다 1(최대 5). 연승·연패 2~3이면 +1, 4면 +2, 5 이상이면 +3. 대전을 이기면 그 자리에서 +1. 크립 라운드는
-연속을 잇지도 끊지도 않는다.
+시뮬레이터의 수입 규칙(june Simulator/player.py의 gold_income·won_round): 1-3·1-4·2-1·2-2를 시작할 때 2·2·3·4골드(연속 골드는
+없다), 2-3부터 5골드. 이자는 직전 골드 10마다 1(최대 5). 연승·연패 2~3이면 +1, 4면 +2, 5 이상이면 +3. 대전을 이기면 그 자리에서
++1. 크립 라운드는 연속을 잇지도 끊지도 않는다.
+2026-12-25의 고침(audit/fidelity.md 47절) 전 시뮬레이터는 1-3·1-4·2-1에 4·3·4골드, 2-2부터 5골드를 줬다(2-2까지 5골드 많았다).
+그때 돌린 기록은 --old-income을 붙여 읽는다. 기록에는 어느 시뮬레이터로 돌렸는지가 없어서 읽는 쪽이 말해 줘야 한다.
 
-실행: python -m hra.save_lesson results/spend_lesson_none.json results/spend_lesson_none_cap30.json --out results/save_lesson.json
+실행: python -m hra.save_lesson results/spend_lesson_none.json results/spend_lesson_none_cap30.json --old-income --out results/save_lesson.json
 """
 import argparse
 import json
 import statistics
 
 PVE = (1, 2, 8, 14)         # 1-3, 1-4, 2-7 크립, 3-7 늑대
-START = {1: 4, 2: 3, 3: 4}  # 이 칸을 시작할 때 수입(연속 골드가 없다)
+START = {1: 2, 2: 2, 3: 3, 4: 4}  # 이 칸을 시작할 때 수입(연속 골드가 없다)
+OLD_START = {1: 4, 2: 3, 3: 4}    # 2026-12-25 전 시뮬레이터의 값(--old-income)
 LAST = 15                   # 4-1
 STAGE = {3: '2-1', 4: '2-2', 5: '2-3', 6: '2-5', 7: '2-6', 8: '2-7', 9: '3-1', 10: '3-2', 11: '3-3', 12: '3-5', 13: '3-6',
          14: '3-7', 15: '4-1'}
@@ -76,7 +79,7 @@ def ceiling(pattern, gold=10):
             won = next(results)
             wins, losses = (wins + 1, 0) if won else (0, losses + 1)
             gold += won
-        gold += interest(gold) + 5 + streak_gold(max(wins, losses))
+        gold += interest(gold) + (START[slot + 1] if slot + 1 in START else 5 + streak_gold(max(wins, losses)))
         out[slot + 1] = gold
     return out
 
@@ -123,10 +126,10 @@ def checks(games):
 
 
 def income(s):
-    """2-2부터 4-1까지 수입 12번(기본 60골드)에서 받은 이자(2단계·3단계), 못 받은 이자, 연속 골드, 승리 골드와,
+    """2-2부터 4-1까지 수입 12번(기본 59골드, 2026-12-25 전 기록은 60골드)에서 받은 이자(2단계·3단계), 못 받은 이자, 연속 골드, 승리 골드와,
     그동안 쓴 돈(유닛·경험치·리롤을 합친 값에서 크립이 준 골드를 뺀 값)."""
     inc = [s['inc'][t] for t in range(4, LAST + 1)]
-    got = lambda rows: sum(5 + r['interest'] + r['streak'] + (r['won'] is True) for r in rows)
+    got = lambda rows: sum(START.get(r['slot'], 5) + r['interest'] + r['streak'] + (r['won'] is True) for r in rows)
     out = {'interest2': sum(r['interest'] for r in inc[:6]), 'interest3': sum(r['interest'] for r in inc[6:]),
            'streak': sum(r['streak'] for r in inc), 'wins': sum(r['won'] is True for r in inc)}
     out['missed'] = 5 * len(inc) - out['interest2'] - out['interest3']
@@ -279,7 +282,11 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('results', nargs='+', help='대조 실행 결과 파일. 첫 파일이 주 조건이다')
     ap.add_argument('--out')
+    ap.add_argument('--old-income', action='store_true', help='2026-12-25 전 시뮬레이터로 돌린 기록(초반 수입 4·3·4, 2-2부터 5)')
     a = ap.parse_args()
+    if a.old_income:
+        START.clear()
+        START.update(OLD_START)
     runs = [json.load(open(p, encoding='utf-8')) for p in a.results]
     reports = [report(r) for r in runs]
     for r, run in zip(reports[1:], runs[1:]):  # 같은 시드의 다른 조건이 주 조건과 어디서 갈리는가
