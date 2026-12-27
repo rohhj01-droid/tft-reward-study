@@ -31,8 +31,9 @@ SCORES = {
 
 
 def tiers_of(counts):
-    """특성별 인원 -> 발동한 단계 수(특성마다 넘은 문턱 수의 합)."""
-    return sum(sum(1 for b in TRAIT_BREAKS.get(t, []) if c >= b) for t, c in counts.items())
+    """특성별 인원 -> 발동한 단계 수(특성마다 넘은 문턱 수의 합). 닌자는 정확히 1명이나 4명일 때만 켜진다(시뮬레이터
+    get_origin_class_tier와 같다, audit/fidelity.md 50절 바)."""
+    return sum(sum(1 for b in TRAIT_BREAKS.get(t, []) if c >= b) for t, c in counts.items() if t != 'ninja' or c in TRAIT_BREAKS[t])
 
 
 def board_scores(units, items, chosen):

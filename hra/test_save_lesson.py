@@ -5,8 +5,8 @@
 """
 import contextlib
 
-from hra.save_lesson import (OLD_START, PVE, START, after, before_interest, ceiling, checks, early, first_difference, income, seat,
-                             verdict, walk)
+from hra.save_lesson import (OLD_START, PVE, START, after, before_interest, ceiling, checks, early, first_difference, income,
+                             interest, seat, streak_gold, verdict, walk)
 from hra.plan_bot import safe_play
 from hra.spend_lesson import MADE, lesson
 from meta.lobby import N_PLAYERS
@@ -61,6 +61,28 @@ def walk_marks_an_income_it_cannot_explain_test():
     # 2-1을 15골드로 시작했는데 다음 수입 뒤가 15골드(이자 붙기 직전 골드 + 이자 = 10)인 자리는 없다
     odd = walk([[3, 3, 15, 100], [4, 4, 15, 98]])
     assert odd[0]['before'] is None and odd[0]['interest'] is None and odd[0]['losses'] == 1
+
+
+def reading_with_the_wrong_income_table_names_the_flag_test():
+    """수입 표가 기록과 안 맞아 2-2 ~ 4-1 수입을 되짚지 못하면, 쓴 돈 셈(income)이 --old-income을 알려 주며 멈춘다. 2026-12-25 전
+    규칙으로 2-1을 9골드로 시작해 한 푼도 안 쓴 자리(2-2 수입 뒤 14골드)를 지금 표로 읽는 경우다. 예전에는 뜻 모를 TypeError였다.
+    같은 자리를 맞는 표로 읽으면 쓴 돈이 0이다."""
+    with old_income():
+        top = ceiling([False] * 10, 9)
+    hp, curve = 100, [[1, 2, 0, 100], [2, 2, 0, 100]]
+    for slot in range(3, 16):
+        curve.append([slot, 4, top[slot], hp])
+        hp -= 2 * (slot not in PVE and slot < 15)
+    s = seat(_row(curve))
+    assert s['inc'][4]['before'] is None
+    try:
+        income(s)
+    except ValueError as e:
+        assert '--old-income' in str(e)
+    else:
+        raise AssertionError('멈추지 않았다')
+    with old_income():
+        assert income(seat(_row(curve)))['spent'] == 0
 
 
 def early_strategy_is_read_back_from_wins_and_losses_test():
@@ -159,6 +181,20 @@ def first_difference_finds_where_two_runs_part_test():
     a = [[{'curve': [[1, 2, 4, 100], [2, 2, 7, 100], [3, 3, 11, 100]]}, {'curve': [[1, 2, 4, 100], [2, 2, 7, 100]]}]]
     b = [[{'curve': [[1, 2, 4, 100], [2, 2, 7, 100], [3, 3, 10, 100]]}, {'curve': [[1, 2, 4, 100], [2, 2, 7, 100]]}]]
     assert first_difference(a, b) == {3: 1, None: 1}
+
+
+def income_rules_match_the_simulator_for_every_slot_gold_and_streak_test():
+    """수입 규칙(START, 그 뒤 5 + 연속 골드, 이자)이 시뮬레이터의 gold_income과 같다: 칸 1~16, 골드 0~70, 연승·연패 0~6. 판을 돌리는
+    아래 검사는 2-2 수입 값이 틀려도 못 잡는다(그 시드의 자리들은 2-2 전에 10골드가 안 돼 이자가 같게 읽힌다)."""
+    from types import SimpleNamespace
+    from Simulator.player import Player
+    for slot in range(1, 17):
+        for gold in range(71):
+            for wins, losses in [(n, 0) for n in range(7)] + [(0, n) for n in range(1, 7)]:
+                p = SimpleNamespace(exp=0, level_up=lambda: None, gold=gold, win_streak=wins, loss_streak=losses)
+                Player.gold_income(p, slot)
+                want = gold + interest(gold) + (START[slot] if slot in START else 5 + streak_gold(max(wins, losses)))
+                assert p.gold == want, (slot, gold, wins, losses, p.gold, want)
 
 
 class Spy(lesson(None)):

@@ -15,6 +15,24 @@ def board_scores_count_value_traits_units_test():
     assert board_scores(b['units'], b['items'], chosen_of(b)[1]) == (63, 10, 8)
 
 
+def trait_tiers_follow_the_simulator_for_every_trait_and_count_test():
+    """발동한 특성 단계 수(tiers_of)는 시뮬레이터가 주는 단계와 같다: 모든 특성, 인원 0~10. 닌자는 정확히 1명이나 4명일 때만 켜진다
+    (Simulator/origin_class.get_origin_class_tier). 2~3명을 한 단계로 세면 닌자가 꺼진 보드를 상태가 켜진 것으로 적고 특성 단계 보상을
+    준다(audit/fidelity.md 50절 바)."""
+    from Simulator import origin_class
+    from Simulator.origin_class_stats import tiers
+    from hra.score_rank import tiers_of
+    assert [tiers_of({'ninja': n}) for n in range(5)] == [0, 1, 0, 0, 2]
+    kept = origin_class.amounts
+    try:
+        for trait in tiers:
+            for n in range(11):
+                origin_class.amounts = {trait: {'blue': n}}
+                assert tiers_of({trait: n}) == origin_class.get_origin_class_tier('blue', trait), (trait, n)
+    finally:
+        origin_class.amounts = kept
+
+
 def rho_skips_constant_lists_test():
     """8명 보드끼리는 유닛 수 점수가 모두 같아 순위 상관을 낼 수 없다. 그때는 None이다."""
     from hra.score_rank import rho

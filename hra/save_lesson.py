@@ -10,7 +10,9 @@
 없다), 2-3부터 5골드. 이자는 직전 골드 10마다 1(최대 5). 연승·연패 2~3이면 +1, 4면 +2, 5 이상이면 +3. 대전을 이기면 그 자리에서
 +1. 크립 라운드는 연속을 잇지도 끊지도 않는다.
 2026-12-25의 고침(audit/fidelity.md 47절) 전 시뮬레이터는 1-3·1-4·2-1에 4·3·4골드, 2-2부터 5골드를 줬다(2-2까지 5골드 많았다).
-그때 돌린 기록은 --old-income을 붙여 읽는다. 기록에는 어느 시뮬레이터로 돌렸는지가 없어서 읽는 쪽이 말해 줘야 한다.
+그때 돌린 기록은 --old-income을 붙여 읽는다. 기록에는 어느 시뮬레이터로 돌렸는지가 없어서 읽는 쪽이 말해 줘야 한다. 표가 안 맞으면
+2-2 수입 직전에 9·19·29·39·49골드였던 자리에서만 멈추고(income), 나머지 자리는 쓴 돈이 1골드 틀린 채 조용히 읽힌다. 400판 기록은
+그런 자리가 있어 멈추지만 몇 판짜리 기록은 안 멈출 수 있다(audit/fidelity.md 50절 바).
 
 실행: python -m hra.save_lesson results/spend_lesson_none.json results/spend_lesson_none_cap30.json --old-income --out results/save_lesson.json
 """
@@ -129,6 +131,9 @@ def income(s):
     """2-2부터 4-1까지 수입 12번(기본 59골드, 2026-12-25 전 기록은 60골드)에서 받은 이자(2단계·3단계), 못 받은 이자, 연속 골드, 승리 골드와,
     그동안 쓴 돈(유닛·경험치·리롤을 합친 값에서 크립이 준 골드를 뺀 값)."""
     inc = [s['inc'][t] for t in range(4, LAST + 1)]
+    if any(r['before'] is None for r in inc):
+        raise ValueError('2-2 ~ 4-1 수입이 수입 표와 안 맞는 자리가 있다. 2026-12-25 전 시뮬레이터로 돌린 기록은 --old-income을 붙여 읽고, '
+                         '그 뒤 기록은 떼고 읽는다')
     got = lambda rows: sum(START.get(r['slot'], 5) + r['interest'] + r['streak'] + (r['won'] is True) for r in rows)
     out = {'interest2': sum(r['interest'] for r in inc[:6]), 'interest3': sum(r['interest'] for r in inc[6:]),
            'streak': sum(r['streak'] for r in inc), 'wins': sum(r['won'] is True for r in inc)}
