@@ -36,9 +36,9 @@ def main():
             st['deaths'].append((cf.MILLIS() / 1000, c.name, near))
         return die(c)
 
-    def watched_damage(c, damage, target):
+    def watched_damage(c, damage, target, *rest):  # 새 시뮬레이터는 줄기 전 피해도 넘긴다
         st['damage'][('me' if c.team == st['team'] else 'opp', c.name)] += damage
-        return add_damage(c, damage, target)
+        return add_damage(c, damage, target, *rest)
 
     def watched_attack(c, target, bonus_dmg=0, item_attack=False, trait_attack='', *args, **kwargs):
         if c.team == st['team'] and c.name in watch and not item_attack and not trait_attack and (c.idle or bonus_dmg) and target:
