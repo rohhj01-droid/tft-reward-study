@@ -13,6 +13,7 @@ import math
 import os
 import random
 import sys
+import types
 
 import numpy as np
 
@@ -216,6 +217,7 @@ def simulated(shops, seed=51):
             seat, pl = x.seat, pool_mod.pool()
             who.chosen_seen = False
         who.level, who.chosen, who.round = x.level or 7, not x.free, 4 if x.rnd == "2-2" else 0
+        who.board, who.bench = [], [types.SimpleNamespace(name=q, stars=3) for q in x.three]
         cards = pl.sample(who, 5)
         at = next((i for i, q in enumerate(cards) if q.endswith("_c")), None)
         out.append(x._replace(names=[q.split("_")[0] for q in cards], star=None if at is None else (at + 1, random.randint(1, 2), 2), level=who.level))

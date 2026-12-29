@@ -305,7 +305,7 @@ def against_simulator(real, times):
     def play(rounds):
         n8 = max(i for i, (n, _) in rounds.items() if n == 8) + 1  # 여덟 명인 라운드까지만 있으면 된다
         g = Game_Round.__new__(Game_Round)
-        g.PLAYERS, g.recent_opponents, out = {i: Player() for i in range(8)}, collections.defaultdict(list), {}
+        g.PLAYERS, g.recent_opponents, g.ghost_opponents, out = {i: Player() for i in range(8)}, collections.defaultdict(list), [], {}
         for i in range(n8):
             g.decide_player_combat()
             out[i] = (8, [frozenset(m) for m in g.matchups])
