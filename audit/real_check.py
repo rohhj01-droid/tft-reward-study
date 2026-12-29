@@ -1,13 +1,15 @@
-"""충실도 성적표(audit/fidelity.md) 51절: 싸움 밖의 규칙을 2020년 10.24 영상과 견준다(확인 1~4).
+"""충실도 성적표(audit/fidelity.md) 51절: 싸움 밖의 규칙을 2020년 10.24 영상과 견준다(확인 1~4, 16).
 
 영상의 싸움 시작 화면에서 눈으로 읽은 값(체력, 레벨과 경험치, 연승 표시, 작은 지도의 짝)을 적어 두고 규칙대로인지 센다. 자리 번호는
 다른 작업의 영상 검증과 같다. 플레이어는 글자로만 적는다(M = 방송하는 사람, g = 유령). 자리 22와 23은 도구를 만들며 먼저 봐서 뺐다.
 
-    PYTHONPATH=<시뮬레이터 폴더>;. python -m audit.real_check            (확인 1~4)
+    PYTHONPATH=<시뮬레이터 폴더>;. python -m audit.real_check            (확인 1~4, 16)
     PYTHONPATH=<시뮬레이터 폴더>;. python -m audit.real_check 10000      (다시 만나는 간격을 시뮬레이터의 짝짓기 10,000번과 견주기까지)
 """
 import collections
+import itertools
 import random
+import statistics
 import sys
 
 # 싸움 시작 화면의 여덟 명 체력
@@ -136,6 +138,30 @@ LOST = ('1 3-2 4+G 10|1 3-3 1 4|2 5-1 3 11|4 5-6 4+Z 13|4 6-1 5 18|8 3-1 4+G 10|
         '18 4-2 1 5|19 4-3 4 11|20 4-1 2 7|20 5-2 5 15|21 2-3 4 8|21 3-3 1 4|24 2-1 1 2|24 2-3 2 4|24 3-1 4 10|24 4-1 4+G 11|'
         '24 4-2 6+Z 14|24 4-3 2 7|24 5-2 5 15|24 5-3 4 13|24 5-5 4 13|25 2-3 4 8|25 2-6 5 10|25 3-2 1 4|25 5-2 4 13|25 6-1 1 10|25 6-5 9 22')
 
+# 확인 16. 대장군이 켜진 편의 대장군 유닛마다 시작 체력의 눈금에서 어림한 이긴 수와 오차(유닛과 별:수:오차). 앞의 넷은 자리, 라운드, 편,
+# 시뮬레이터가 넣을 연승이다(0 = 바로 앞 플레이어 싸움을 짐, 많아야 5, ? = 상대가 누구인지 몰라 판정에서 뺌). 체력은 다른 작업이 읽었다
+WARLORD = ('1 - 상대 ? nidalee2:5.7:0.8|1 3-2 M 0 garen1:5.0:0.5 vi1:0.0:0.5 nidalee1:1.6:0.5|'
+           '1 3-3 M 0 garen1:5.0:0.5 nidalee1:0.8:0.5 vi1:0.0:0.5|'
+           '1 - 상대 ? xinzhao1:2.1:0.3 teemo2:5.4:0.4 katarina1:3.3:0.3 garen2:6.4:0.4|4 - 상대 ? garen2:7.0:1.0|'
+           '4 - 상대 ? xinzhao2:5.8:0.9 garen2:8.0:1.0|9 - 상대 ? garen2:3.5:0.8|12 3-1 M 5 katarina1:3.8:0.6|12 3-2 M 5 katarina1:5.8:0.6|'
+           '16 - 상대 ? nidalee2:6.5:0.8 vi1:1.0:0.5 jarvaniv1:5.5:0.5 xinzhao2:5.8:0.9|'
+           '16 - 상대 ? nidalee3:6.9:1.3 vi2:5.5:0.9 jarvaniv2:7.0:0.8 garen3:6.8:1.3 xinzhao2:5.8:0.9|'
+           '16 - 상대 ? katarina1:2.0:0.3 nidalee3:4.5:0.6 garen3:4.8:0.6 xinzhao2:5.8:0.5|16 - 상대 ? jarvaniv3:5.1:0.7|'
+           '18 4-3 상대 1.5 xinzhao1:2.1:0.3|19 - 상대 ? xinzhao1:1.4:0.6|19 - 상대 ? garen2:5.3:0.4 jinx1:5.3:0.4 jarvaniv2:6.6:0.4|'
+           '19 - 상대 ? katarina2:5.1:0.4 xinzhao1:2.2:0.4|20 3-2 상대 0 garen1:0.7:0.5|20 3-3 상대 0 garen2:4.3:0.4 vi2:0.0:0.5|'
+           '20 3-6 상대 0 jarvaniv2:1.3:0.6 vi2:4.1:0.5 katarina2:0.0:0.4|20 5-2 상대 3 vi3:4.3:0.7|'
+           '20 5-6 상대 0 thresh1:3.0:0.4 xinzhao2:5.3:0.6 vi3:5.1:0.7 jarvaniv3:4.4:0.6|20 6-3 상대 1 thresh2:4.4:0.5 vi3:4.3:0.7|'
+           '22 2-5 M 3 vi1:-0.6:0.5 nidalee2:4.5:0.7 jarvaniv1:2.0:0.5|'
+           '22 - 상대 ? nidalee1:4.7:0.3 katarina2:3.9:0.4 garen2:6.4:0.4 xinzhao1:3.1:0.3|22 - 상대 ? garen2:6.4:0.4 vi2:2.0:0.5|'
+           '22 - 상대 ? garen2:6.4:0.4|23 5-3 M 0 katarina3:4.3:1.2 xinzhao1:-0.2:0.5|23 5-5 M 1 katarina3:3.8:1.2 garen2:5.2:0.8|'
+           '23 - 상대 ? vi2:6.7:0.9 garen2:0.7:0.8|23 5-6 M 0 katarina3:4.3:1.2 garen2:4.4:0.8 xinzhao1:0.8:0.5|'
+           '23 6-2 M 2 katarina3:3.8:1.2 garen2:4.9:0.8 sett1:0.3:0.9|23 - 상대 ? nidalee3:7.0:1.2 xinzhao2:6.9:1.5|'
+           '23 6-3 M 0 katarina3:4.3:1.2 garen2:4.4:0.8|23 6-5 M 1 katarina3:3.8:1.2 garen2:4.9:0.8 sett1:3.3:0.9|'
+           '23 6-6 M 2 katarina3:4.1:1.2 garen2:4.4:0.8 sett1:2.8:0.9|23 - 상대 ? garen2:5.9:0.8 xinzhao2:8.4:1.5|'
+           '24 - 상대 ? katarina2:5.1:0.7 garen1:4.6:0.5|24 - 상대 ? katarina2:3.8:0.4|'
+           '24 - 상대 ? pyke2:5.2:0.5 jarvaniv2:6.3:0.4 garen2:6.1:0.6|25 - 상대 ? katarina1:2.6:0.5|25 - 상대 ? nidalee1:5.1:0.5|'
+           '25 - 상대 ? katarina1:5.3:0.3 nidalee3:3.9:0.7 vi1:-0.1:0.5|25 - 상대 ? katarina1:5.3:0.3 jarvaniv1:0.6:0.3 vi1:3.7:0.3|'
+           '25 - 상대 ? nidalee3:5.7:0.5')
 UNIT = [0, 2, 4, 6, 8, 10, 11, 12, 13, 14, 15]          # 남은 유닛 수마다 피해(시뮬레이터 DAMAGE_PER_UNIT)
 BASE = {2: 0, 3: 2, 4: 3, 5: 5, 6: 8, 7: 15}            # 스테이지 기본 피해(시뮬레이터 STAGE_DAMAGE)
 NEED = {2: 2, 3: 6, 4: 10, 5: 20, 6: 36, 7: 56, 8: 80}  # 레벨을 올리는 경험치(화면의 분모, 시뮬레이터 level_costs)
@@ -250,6 +276,20 @@ def rematch(rounds, alive):
     return gaps, checks, bad
 
 
+def warlord():
+    """(졌는데도 남은 이긴 수의 평균, 싸움 사이로 낸 오차, 싸움 수), (한 편 안의 두 유닛 쌍, 3 오차 넘게 다른 쌍)"""
+    lost, apart, n = [], 0, 0
+    for row in WARLORD.split('|'):
+        units = [tuple(map(float, u.split(':')[1:])) for u in row.split()[4:]]
+        if row.split()[3] == '0':
+            w = sum(1 / e ** 2 for _, e in units)
+            lost.append((sum(x / e ** 2 for x, e in units) / w, w))
+        for (x, e), (y, f) in itertools.combinations(units, 2):
+            n, apart = n + 1, apart + (abs(x - y) > 3 * (e * e + f * f) ** .5)
+    mean = sum(m * w for m, w in lost) / sum(w for _, w in lost)
+    return (mean, statistics.stdev(m for m, _ in lost) / len(lost) ** .5, len(lost)), (n, apart)
+
+
 def against_simulator(real, times):
     """여덟 명일 때의 재회 간격(5, 6, 7 이상)을 시뮬레이터의 짝짓기로 영상과 같은 라운드만 본 것과 견준 p."""
     import numpy as np
@@ -291,5 +331,7 @@ if __name__ == '__main__':
         print(f'4 {alive}명: 짝 {sum(len(ps) for r in P.values() for n, ps in r.values() if n == alive)}, 확인 {sum(g[1] for g in got)}, '
               f'어긋남 {sum((g[2] for g in got), [])}, 재회 간격 {sorted(collections.Counter(k for g in got for k in g[0]).items())}')
     print('4 셋 남은 라운드에 유령과 싸운 사람의 체력 등수', sorted(collections.Counter(THREE.values()).items()))
+    (left, err, fights), (n, apart) = warlord()
+    print(f'16 바로 앞 싸움을 진 대장군 {fights}편에 남은 이긴 수 {left:.1f} ± {err:.1f}(시뮬레이터 0), 한 편 안에서 3 오차 넘게 다른 쌍 {apart}/{n}')
     if sys.argv[1:]:
         print('4 재회 간격 5 · 6 · 7+ (영상, 시뮬레이터 평균, p)', *against_simulator(P, int(sys.argv[1])))
