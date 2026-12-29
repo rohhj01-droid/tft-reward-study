@@ -4,7 +4,8 @@
 다른 작업의 영상 검증과 같다. 플레이어는 글자로만 적는다(M = 방송하는 사람, g = 유령). 자리 22와 23은 도구를 만들며 먼저 봐서 뺐다.
 
     PYTHONPATH=<시뮬레이터 폴더>;. python -m audit.real_check            (확인 1~4, 16)
-    PYTHONPATH=<시뮬레이터 폴더>;. python -m audit.real_check 10000      (다시 만나는 간격을 시뮬레이터의 짝짓기 10,000번과 견주기까지)
+    PYTHONPATH=<시뮬레이터 폴더>;. python -m audit.real_check 10000      (다시 만나는 간격을 시뮬레이터의 짝짓기 10,000번과, 영상의 피해를
+                                                                       시뮬레이터의 피해 함수와 견주기까지. 피해는 52절에서 고친 시뮬레이터부터)
 """
 import collections
 import itertools
@@ -203,6 +204,23 @@ def lost():
     return len(rows), [r for r in rows if not fit(r, 0)], len(summon), [r for r in summon if fit(r, 1)]
 
 
+def damage_in_simulator():
+    """확인 1의 진 싸움과 「기본 + 1」을 시뮬레이터의 피해 함수에 넣는다: (진 싸움 수, 어긋난 것), (기본 + 1의 수, 어긋난 것). G는 갈리오,
+    Z는 즈롯의 구조물이고, 기본 + 1은 이긴 편에 갈리오만 남은 것으로 본다."""
+    import types
+    import Simulator.champion as cm
+    from Simulator.stats import stage_damage
+
+    def dealt(r, left):
+        n, *extra = left.split('+')
+        team = ['vi'] * int(n) + [{'G': 'galio', 'Z': 'construct'}[e] for e in extra]
+        slot = 3 + 6 * (int(r[0]) - 2) + '123567'.index(r[2])  # 회전초밥을 뺀 번호(3 = 2-1)
+        return stage_damage(slot) + cm.unit_damage([types.SimpleNamespace(name=x) for x in team])
+
+    rows, plus1 = [w.split() for w in LOST.split('|')], damage()[1]
+    return (len(rows), [r for r in rows if dealt(r[1], r[2]) != int(r[3])]), (len(plus1), [x for x in plus1 if dealt(x[1], '0+G') != x[2]])
+
+
 def step(s, won):
     return (s + 1 if s > 0 else 1) if won else (s - 1 if s < 0 else -1)
 
@@ -332,6 +350,8 @@ if __name__ == '__main__':
               f'어긋남 {sum((g[2] for g in got), [])}, 재회 간격 {sorted(collections.Counter(k for g in got for k in g[0]).items())}')
     print('4 셋 남은 라운드에 유령과 싸운 사람의 체력 등수', sorted(collections.Counter(THREE.values()).items()))
     (left, err, fights), (n, apart) = warlord()
-    print(f'16 바로 앞 싸움을 진 대장군 {fights}편에 남은 이긴 수 {left:.1f} ± {err:.1f}(시뮬레이터 0), 한 편 안에서 3 오차 넘게 다른 쌍 {apart}/{n}')
+    print(f'16 바로 앞 싸움을 진 대장군 {fights}편에 남은 이긴 수 {left:.1f} ± {err:.1f}(고치기 전 시뮬레이터 0), 한 편 안에서 3 오차 넘게 다른 쌍 {apart}/{n}')
     if sys.argv[1:]:
         print('4 재회 간격 5 · 6 · 7+ (영상, 시뮬레이터 평균, p)', *against_simulator(P, int(sys.argv[1])))
+        (n, bad), (m, wrong) = damage_in_simulator()
+        print(f'1 영상의 피해를 시뮬레이터에 넣으면: 진 싸움 {n} 어긋남 {bad}, 기본 + 1 {m} 어긋남 {wrong}')
