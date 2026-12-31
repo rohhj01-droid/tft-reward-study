@@ -73,8 +73,10 @@ def player(i, b):
     p.kayn_form = random.choice(('kayn_shadowassassin', 'kayn_rhast'))
     p.max_units = len(b['u'])
     p.level = max(3, min(p.max_units, 9))
+    same = [k for k, u in enumerate(b['u']) if b['ch'] and u[0] == b['ch'][0]]  # 같은 유닛이 여러 장이면 별이 가장 많은 한 장만 선택받은 자다
+    lead = max(same, key=lambda k: b['u'][k][1], default=None)
     team = [cm.champion(n, stars=s, itemlist=['thieves_gloves'] if 'thieves_gloves' in it else list(it),
-                        chosen=b['ch'][1] if b['ch'] and b['ch'][0] == n else False) for n, s, it in b['u']]
+                        chosen=b['ch'][1] if k == lead else False) for k, (n, s, it) in enumerate(b['u'])]
     order = sorted(range(len(team)), key=lambda k: team[k].name == 'azir')  # 모래 병사가 정해 둔 칸을 먼저 차지하지 않게 아지르가 마지막이다
     team = [team[k] for k in order]
     for u, (x, y) in zip(team, [b['xy'][k] for k in order] if 'xy' in b else corner_positions(team)):
