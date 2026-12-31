@@ -40,7 +40,7 @@ def real(path, ids, out):
             u = [[n.lower(), int(s), [ids[str(num(x))] for x in it.split(',') if x.strip()]] for n, it, s in unit.findall(r['units'])]
             t = {{'boss': 'the_boss'}.get(k.lower(), k.lower()): int(n) for k, n in trait.findall(r['traits'])}
             ch = [r['chosen_unit'].lower(), r['chosen_trait'].lower()] if r['chosen_trait'] else None
-            boards[num(r['level']), family(t)].append(dict(u=u, ch=ch, t=t, p=num(r['placement'])))
+            boards[num(r['level']), family(t)].append(dict(u=u, ch=ch, t=t, p=num(r['placement']), e=min(7, (num(r['last_round']) - 5) // 7 + 2)))  # e = 끝난 단계
     rng = random.Random(53)
     place = {f'{lv}|{f}': [len(v), sum(b['p'] for b in v) / len(v)] for (lv, f), v in boards.items()}
     json.dump(dict(place=place, boards={f'{lv}|{f}': rng.sample(v, min(len(v), 1500)) for (lv, f), v in boards.items()}), open(out, 'w'))
@@ -53,7 +53,8 @@ def bot(final, build, out):
     for g in json.load(open(final, encoding='utf-8'))['rows']:
         for s in g['seats']:
             t = {k: v[0] for k, v in s['traits'].items()}
-            boards[f"{s['level']}|{family(t)}"].append(dict(u=unit(s['units']), ch=chosen(s['units']), t=t, p=s['place']))
+            boards[f"{s['level']}|{family(t)}"].append(
+                dict(u=unit(s['units']), ch=chosen(s['units']), t=t, p=s['place'], e=min(7, (s['last_slot'] - 3) // 6 + 2)))
     for line in gzip.open(build, 'rt', encoding='utf-8'):  # 4단계 대전의 7명 보드. 자리는 그때 선 칸 그대로다
         for f in json.loads(line)['fights']:
             for i in (0, 1):
@@ -237,6 +238,22 @@ def read(folder):
                 split.append((value[part], error[part]))
             for label, v, e in zip(LABELS, value[part], error[part]):
                 print(f'  {f} {label} {v:+.3f} ± {e:.3f}')
+    print('\n사후: 같은 단계에 끝난 실제 보드(제 몫대로)와 견준 승률의 차')
+    for lv in (8, 9):
+        lines = [r for r in rows if r[1] == lv and (r[0] == 'real' or r[0].startswith('bot'))]
+        groups = sorted({(r[0], r[2]['e']) for r in lines} | {('real', r[3]['e']) for r in lines})
+
+        def level(lines):
+            X = np.zeros((len(lines), len(groups)))
+            for k, (name, _, a, b, _, _) in enumerate(lines):
+                X[k, groups.index((name, a['e']))] += 1
+                X[k, groups.index(('real', b['e']))] -= 1
+            fit = dict(zip(groups, np.linalg.lstsq(X, np.array([r[4] - .5 for r in lines]), rcond=None)[0]))
+            return np.array([fit[g] - fit.get(('real', g[1]), np.nan) for g in groups])
+
+        for (name, e), v, sd in zip(groups, level(lines), boot(lines, level, 300)):
+            if name != 'real':
+                print(f'  레벨 {lv} {name:12} {e}단계 {v:+.3f} ± {sd:.3f} ({sum(r[0] == name and r[2]["e"] == e for r in lines)}번)')
     print('\n레벨 8과 9의 평균')
     for label, v, e in zip(LABELS, np.mean([v for v, _ in split], 0), np.sqrt(np.sum([e ** 2 for _, e in split], 0)) / len(split)):
         print(f'  warlord {label} {v:+.3f} ± {e:.3f}')
