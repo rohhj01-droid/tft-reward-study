@@ -148,13 +148,18 @@ def check(folder):
         print(name, len(L), '보드', dict(bad))
 
 
+def sold(lv, *boards):
+    """끝나기 전에 유닛을 판 사람의 보드가 끼었나. 기록은 같은 유닛 두 장을 한 장으로 적으니 둘까지는 모자라도 둔다."""
+    return any(len(b['u']) < lv - 2 for b in boards)
+
+
 def run(folder, part, parts):
     J = jobs(folder)
     with open(f'{folder}/out{part}.jsonl', 'a+') as f:
         f.seek(0)
         done = {json.loads(line)[0] for line in f}
         for i, (name, lv, a, b, wins) in enumerate(J):
-            if i % parts == part and i not in done:
+            if i % parts == part and i not in done and not sold(lv, a, b):
                 won, left, _ = fight(a, b, wins, i)
                 f.write(json.dumps([i, won, round(left, 4)]) + '\n')
                 f.flush()
@@ -166,11 +171,11 @@ def read(folder):
     import numpy as np
     J, R = jobs(folder), json.load(open(f'{folder}/real.json'))
     got = {i: (w, m) for p in glob.glob(f'{folder}/out*.jsonl') for i, w, m in map(json.loads, open(p))}
-    print('싸움', len(got), '/', len(J), '비긴 몫', round(np.mean([w == .5 for w, _ in got.values()]), 4))
-    assert len(got) == len(J)
+    keep = [i for i, (_, lv, a, b, _) in enumerate(J) if not sold(lv, a, b)]
+    print('싸움', len(keep), '유닛을 판 보드가 끼어 뺀 싸움', len(J) - len(keep), '비긴 몫', round(np.mean([got[i][0] == .5 for i in keep]), 4))
     ident = {}
     key = lambda b: ident.setdefault(json.dumps([b['u'], b['ch'], b.get('p')]), len(ident))
-    rows = [(name, lv, a, b, got[i][0], key(a)) for i, (name, lv, a, b, _) in enumerate(J)]
+    rows = [(*J[i][:4], got[i][0], key(J[i][2])) for i in keep]
     rng = np.random.default_rng(53)
 
     def boot(lines, stat, times=1000):
@@ -184,8 +189,8 @@ def read(folder):
         out = [stat([lines[k] for v in names.values() for j in rng.integers(0, len(v), len(v)) for k in v[j]]) for _ in range(times)]
         return np.std(out, axis=0)
 
-    def rate(lines, name):
-        return np.mean([w for n, _, _, _, w, _ in lines if n == name])
+    def rate(lines, name, but=None):
+        return np.mean([w for n, _, a, _, w, _ in lines if n == name and (not but or a['f'] != but)])
 
     fams = [f for f, _ in FAM] + ['other']
     split = []
@@ -194,11 +199,11 @@ def read(folder):
         place = {k.split('|')[1]: v for k, v in R['place'].items() if k[0] == str(lv)}
         share = np.array([place.get(f, [0])[0] for f in fams], float)
         share /= share.sum()
+        focus = [f for f in FOCUS if any(r[0] == f'bot {f}' for r in lines)]
         mix = collections.Counter(a['f'] for n, _, a, _, _, _ in lines if n == 'real others')
-        mix = np.array([mix[f] for f in fams], float) / sum(mix.values())
 
         def stat(lines):
-            """[등수 하나가 승률로 얼마인가, 덱마다 등수에 비해 더 이기는 몫 ..., 대장군의 (벌어진 크기, 실제 등수의 몫, 환경 몫, 봇 몫, 환경 몫 - 봇 몫)]"""
+            """[등수 하나가 승률로 얼마인가, 덱마다 등수에 비해 더 이기는 몫 ..., 봇 보드가 있는 덱마다 LABELS 다섯]"""
             real_rows = [r for r in lines if r[0].startswith('real')]
             X = np.zeros((len(real_rows) + 1, len(fams) + 1))
             for k, (_, _, a, b, _, _) in enumerate(real_rows):
@@ -208,11 +213,11 @@ def read(folder):
             X[-1, 1:] = share * 100  # 제 몫으로 평균하면 0
             fit = np.linalg.lstsq(X, np.array([r[4] - .5 for r in real_rows] + [0]), rcond=None)[0]
             out = list(fit)
-            if lv > 7:
-                gap = rate(lines, 'bot warlord') - rate(lines, 'bot others')
-                was = rate(lines, 'real warlord') - rate(lines, 'real others')
-                k = fams.index('warlord')
-                env = fit[1 + k] - mix @ fit[1:]
+            for f in focus:  # 다른 덱에서는 그 덱을 뺀다
+                gap = rate(lines, f'bot {f}') - rate(lines, 'bot others', f)
+                was = rate(lines, f'real {f}') - rate(lines, 'real others', f)
+                rest = np.array([mix[g] * (g != f) for g in fams], float)
+                env = fit[1 + fams.index(f)] - rest / rest.sum() @ fit[1:]
                 out += [gap, was - env, env, gap - was, env - (gap - was)]
             return np.array(out)
 
@@ -224,13 +229,15 @@ def read(folder):
         for f, v, e in sorted(zip(fams, value[1:], error[1:]), key=lambda x: -x[1]):
             if place.get(f, [0])[0] > 200:
                 print(f'    {f:13} 실제 등수 {place[f][1]:.2f}, 같은 등수의 다른 보드보다 더 이기는 몫 {v:+.3f} ± {e:.3f}')
-        if lv > 7:
-            split.append((value[-5:], error[-5:]))
-            for label, v, e in zip(LABELS, *split[-1]):
-                print(f'  대장군 {label} {v:+.3f} ± {e:.3f}')
+        for k, f in enumerate(focus):
+            part = slice(1 + len(fams) + 5 * k, 6 + len(fams) + 5 * k)
+            if f == 'warlord':
+                split.append((value[part], error[part]))
+            for label, v, e in zip(LABELS, value[part], error[part]):
+                print(f'  {f} {label} {v:+.3f} ± {e:.3f}')
     print('\n레벨 8과 9의 평균')
     for label, v, e in zip(LABELS, np.mean([v for v, _ in split], 0), np.sqrt(np.sum([e ** 2 for _, e in split], 0)) / len(split)):
-        print(f'  대장군 {label} {v:+.3f} ± {e:.3f}')
+        print(f'  warlord {label} {v:+.3f} ± {e:.3f}')
     lines = [r for r in rows if r[1] == 4]
     print('\n4단계 7명 보드가 영상 속 사람 보드에게 이긴 몫')
     names = ['bot4 warlord6', 'bot4 warlord3', 'bot4 none', 'human warlord6', 'human none']
