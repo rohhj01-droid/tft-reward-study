@@ -58,7 +58,7 @@ def candidates(at, rows, n, rng):
 def choose(at, rows, play, runs, seed=0):
     """많아야 runs번 미리 싸워 보고 배치를 고른다. 후보를 조금씩 돌려 보고 잘한 셋 가운데 하나만 남기기를 세 번 한다. 같은 차례의
     후보들은 같은 씨앗으로 싸운다. 비기면 앞의 후보, 그러니까 지금 배치가 먼저다."""
-    left = [[c, 0., 0] for c in candidates(at, rows, round(runs ** .7), random.Random(seed))]
+    left = [[c, 0.] for c in candidates(at, rows, round(runs ** .7), random.Random(seed))]
     used = first = 0
     for rounds in (3, 2, 1):
         n = (runs - used) // rounds // len(left)
